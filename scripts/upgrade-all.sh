@@ -60,7 +60,7 @@ commit_lock() {
 
 mapfile -t inputs < <(
   nix flake metadata --json |
-    jq -r --arg skip "$AGENTS_INPUT" '.locks.nodes.root.inputs | keys[] | select(. != $skip)'
+    jq -r --arg skip "$AGENTS_INPUT" '.locks.nodes.root.inputs | to_entries[] | select(.value | type == "string") | .key | select(. != $skip)'
 )
 nix flake update "${inputs[@]}"
 commit_lock "Update flake" "flake input"
