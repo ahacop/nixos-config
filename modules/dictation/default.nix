@@ -54,6 +54,7 @@ in
       programs.niri.settings.binds."Mod+Backslash" = {
         action = config.lib.niri.actions.spawn "hex" "dictation" "toggle";
         repeat = false;
+        hotkey-overlay.title = "Toggle Dictation";
       };
     };
 }
