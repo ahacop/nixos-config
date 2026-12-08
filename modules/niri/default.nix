@@ -152,15 +152,36 @@ in
         binds = with config.lib.niri.actions; {
           "Mod+Shift+Slash".action = show-hotkey-overlay;
 
-          "Mod+Return".action = spawn "ghostty";
+          "Mod+Return" = {
+            action = spawn "ghostty";
+            hotkey-overlay.title = "Open a Terminal";
+          };
 
           # Noctalia surfaces. Every one is a toggle, so the same key closes it.
-          "Mod+D".action = spawn-sh "noctalia msg panel-toggle launcher";
-          "Mod+Space".action = spawn-sh "noctalia msg panel-toggle control-center";
-          "Mod+Shift+C".action = spawn-sh "noctalia msg panel-toggle clipboard";
-          "Mod+Shift+Comma".action = spawn-sh "noctalia msg settings-toggle";
-          "Mod+Tab".action = spawn-sh "noctalia msg window-switcher";
-          "Mod+Shift+Escape".action = spawn-sh "noctalia msg session lock";
+          "Mod+D" = {
+            action = spawn-sh "noctalia msg panel-toggle launcher";
+            hotkey-overlay.title = "Toggle Launcher";
+          };
+          "Mod+Space" = {
+            action = spawn-sh "noctalia msg panel-toggle control-center";
+            hotkey-overlay.title = "Toggle Control Center";
+          };
+          "Mod+Shift+C" = {
+            action = spawn-sh "noctalia msg panel-toggle clipboard";
+            hotkey-overlay.title = "Toggle Clipboard History";
+          };
+          "Mod+Shift+Comma" = {
+            action = spawn-sh "noctalia msg settings-toggle";
+            hotkey-overlay.title = "Toggle Settings";
+          };
+          "Mod+Tab" = {
+            action = spawn-sh "noctalia msg window-switcher";
+            hotkey-overlay.title = "Switch Windows";
+          };
+          "Mod+Shift+Escape" = {
+            action = spawn-sh "noctalia msg session lock";
+            hotkey-overlay.title = "Lock the Screen";
+          };
 
           "XF86AudioRaiseVolume" = {
             action = spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0";
@@ -267,11 +288,17 @@ in
 
           # nirisnap has no window mode, so window capture stays on niri's
           # built-in screenshot action.
-          "Mod+P".action = spawn "nirisnap";
-          "Mod+Ctrl+P".action = spawn [
-            "nirisnap"
-            "--capture-fullscreen"
-          ];
+          "Mod+P" = {
+            action = spawn "nirisnap";
+            hotkey-overlay.title = "Take a Screenshot";
+          };
+          "Mod+Ctrl+P" = {
+            action = spawn [
+              "nirisnap"
+              "--capture-fullscreen"
+            ];
+            hotkey-overlay.title = "Screenshot the Whole Screen";
+          };
           "Mod+Alt+P".action.screenshot-window = [ ];
 
           "Mod+Shift+P".action = power-off-monitors;
