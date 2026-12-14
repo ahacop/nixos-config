@@ -46,9 +46,32 @@
       # niri.service binds graphical-session.target, so the daemon starts with
       # the session. It syncs plain text only. If the clipboard does not sync,
       # set `virtualisation.vmware.guest.headless = false`.
+      #
+      # Since open-vm-tools 13.1.10, `vmtoolsd -n vmusr` reads its environment
+      # from the pipe named by `--envFd`, which vmware-user-suid-wrapper sets
+      # up, and exits when the flag is missing. The package below wraps
+      # vmtoolsd to pass `--envFd 0` with stdin holding a zero length, which
+      # vmtoolsd reads as an empty environment, so the daemon keeps the one
+      # systemd gives it.
       services.clipway = {
         enable = true;
         target = "graphical-session.target";
+        package =
+          let
+            emptyEnv = pkgs.runCommand "vmtoolsd-empty-env" { } "head -c 8 /dev/zero > $out";
+          in
+          pkgs.symlinkJoin {
+            name = "open-vm-tools-clipway";
+            paths = [ pkgs.open-vm-tools ];
+            postBuild = ''
+              rm $out/bin/vmtoolsd
+              cat > $out/bin/vmtoolsd <<EOF
+              #!${pkgs.runtimeShell}
+              exec ${pkgs.open-vm-tools}/bin/vmtoolsd "\$@" --envFd 0 < ${emptyEnv}
+              EOF
+              chmod +x $out/bin/vmtoolsd
+            '';
+          };
       };
 
       # Mounts the Mac's VMware shared folders at /host. A systemd service runs
