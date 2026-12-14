@@ -223,10 +223,10 @@ in
           "Mod+Ctrl+Down".action = move-window-down;
           "Mod+Ctrl+Up".action = move-window-up;
           "Mod+Ctrl+Right".action = move-column-right;
-          "Mod+Ctrl+H".action = move-column-left;
-          "Mod+Ctrl+J".action = move-window-down;
-          "Mod+Ctrl+K".action = move-window-up;
-          "Mod+Ctrl+L".action = move-column-right;
+          "Mod+Shift+H".action = move-column-left;
+          "Mod+Shift+J".action = move-window-down;
+          "Mod+Shift+K".action = move-window-up;
+          "Mod+Shift+L".action = move-column-right;
 
           "Mod+Home".action = focus-column-first;
           "Mod+End".action = focus-column-last;
@@ -237,10 +237,10 @@ in
           "Mod+Shift+Down".action = focus-monitor-down;
           "Mod+Shift+Up".action = focus-monitor-up;
           "Mod+Shift+Right".action = focus-monitor-right;
-          "Mod+Shift+H".action = focus-monitor-left;
-          "Mod+Shift+J".action = focus-monitor-down;
-          "Mod+Shift+K".action = focus-monitor-up;
-          "Mod+Shift+L".action = focus-monitor-right;
+          "Mod+Ctrl+H".action = focus-monitor-left;
+          "Mod+Ctrl+J".action = focus-monitor-down;
+          "Mod+Ctrl+K".action = focus-monitor-up;
+          "Mod+Ctrl+L".action = focus-monitor-right;
 
           "Mod+Shift+Ctrl+Left".action = move-column-to-monitor-left;
           "Mod+Shift+Ctrl+Down".action = move-column-to-monitor-down;
