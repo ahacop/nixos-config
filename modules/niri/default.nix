@@ -220,10 +220,10 @@ in
           "Mod+Shift+K".action = move-window-up;
           "Mod+Shift+L".action = move-column-right;
 
-          "Mod+Home".action = focus-column-first;
-          "Mod+End".action = focus-column-last;
-          "Mod+Ctrl+Home".action = move-column-to-first;
-          "Mod+Ctrl+End".action = move-column-to-last;
+          "Mod+U".action = focus-column-first;
+          "Mod+I".action = focus-column-last;
+          "Mod+Shift+U".action = move-column-to-first;
+          "Mod+Shift+I".action = move-column-to-last;
 
           "Mod+Ctrl+H".action = focus-monitor-left;
           "Mod+Ctrl+J".action = focus-monitor-down;
