@@ -210,19 +210,11 @@ in
             repeat = false;
           };
 
-          "Mod+Left".action = focus-column-left;
-          "Mod+Down".action = focus-window-down;
-          "Mod+Up".action = focus-window-up;
-          "Mod+Right".action = focus-column-right;
           "Mod+H".action = focus-column-left;
           "Mod+J".action = focus-window-down;
           "Mod+K".action = focus-window-up;
           "Mod+L".action = focus-column-right;
 
-          "Mod+Ctrl+Left".action = move-column-left;
-          "Mod+Ctrl+Down".action = move-window-down;
-          "Mod+Ctrl+Up".action = move-window-up;
-          "Mod+Ctrl+Right".action = move-column-right;
           "Mod+Shift+H".action = move-column-left;
           "Mod+Shift+J".action = move-window-down;
           "Mod+Shift+K".action = move-window-up;
@@ -233,19 +225,11 @@ in
           "Mod+Ctrl+Home".action = move-column-to-first;
           "Mod+Ctrl+End".action = move-column-to-last;
 
-          "Mod+Shift+Left".action = focus-monitor-left;
-          "Mod+Shift+Down".action = focus-monitor-down;
-          "Mod+Shift+Up".action = focus-monitor-up;
-          "Mod+Shift+Right".action = focus-monitor-right;
           "Mod+Ctrl+H".action = focus-monitor-left;
           "Mod+Ctrl+J".action = focus-monitor-down;
           "Mod+Ctrl+K".action = focus-monitor-up;
           "Mod+Ctrl+L".action = focus-monitor-right;
 
-          "Mod+Shift+Ctrl+Left".action = move-column-to-monitor-left;
-          "Mod+Shift+Ctrl+Down".action = move-column-to-monitor-down;
-          "Mod+Shift+Ctrl+Up".action = move-column-to-monitor-up;
-          "Mod+Shift+Ctrl+Right".action = move-column-to-monitor-right;
           "Mod+Shift+Ctrl+H".action = move-column-to-monitor-left;
           "Mod+Shift+Ctrl+J".action = move-column-to-monitor-down;
           "Mod+Shift+Ctrl+K".action = move-column-to-monitor-up;
