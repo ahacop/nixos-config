@@ -44,6 +44,7 @@
             ".envrc"
             ".direnv/"
             ".claude/"
+            ".agents/"
           ];
           lfs.enable = true;
           includes = [
