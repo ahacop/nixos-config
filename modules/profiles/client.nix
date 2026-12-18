@@ -6,16 +6,16 @@ let
   inherit (config.flake.modules) nixos homeManager;
 in
 {
-  flake.modules.nixos.tryhackme = {
+  flake.modules.nixos.client = {
     imports = [
       nixos.common
       nixos.nix-ld
     ];
 
-    home-manager.users.${user}.imports = [ homeManager.tryhackme ];
+    home-manager.users.${user}.imports = [ homeManager.client ];
   };
 
-  flake.modules.homeManager.tryhackme = {
+  flake.modules.homeManager.client = {
     imports = [ homeManager.common ];
 
     git.signingKeys = [
