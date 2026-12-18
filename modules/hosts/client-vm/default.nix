@@ -1,4 +1,5 @@
-# The TryHackMe client-work VM under VMware Fusion: the tryhackme profile on vmware-guest.
+# The client-work VM under VMware Fusion: the tryhackme profile and
+# the Mac VM desktop on vmware-guest.
 { inputs, config, ... }:
 let
   inherit (config) user;
@@ -8,6 +9,7 @@ in
   flake.modules.nixos.client-vm = {
     imports = [
       nixos.tryhackme
+      nixos.mac-vm
       nixos.vmware-guest
     ];
 
@@ -15,7 +17,18 @@ in
     # hostname and the name of the nixosConfiguration must match.
     networking.hostName = "client-vm";
 
-    home-manager.users.${user}.programs.mpv.enable = true;
+    # The NixOS release this machine was first installed with. It sets the
+    # defaults for stateful data such as database formats. Do not change it on
+    # upgrades.
+    system.stateVersion = "26.11";
+
+    home-manager.users.${user} = {
+      # The release home-manager was first used with on this machine. Do not
+      # change it on upgrades.
+      home.stateVersion = "26.11";
+
+      programs.mpv.enable = true;
+    };
   };
 
   flake.nixosConfigurations.client-vm = inputs.nixpkgs.lib.nixosSystem {
