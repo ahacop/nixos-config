@@ -59,13 +59,13 @@ in
       living-room-ahacop = {
         memory = 24;
         cores = 16;
-        diskSize = 200;
+        diskSize = 400;
         mac = "02:00:00:00:00:01";
       };
       living-room-client = {
         memory = 24;
         cores = 16;
-        diskSize = 200;
+        diskSize = 400;
         mac = "02:00:00:00:00:02";
       };
     };
