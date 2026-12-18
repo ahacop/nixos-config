@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo is a flake-based NixOS config for VMs on an Apple Silicon Mac (`aarch64-linux`), run under VMware Fusion or UTM. Each VM is a host with one system named after its hostname.
+This repo is a flake-based NixOS config for VMs on an Apple Silicon Mac (`aarch64-linux`), run under VMware Fusion or UTM, and for the `living-room` desktop (`x86_64-linux`) with its two work VMs. Each machine is a host with one system named after its hostname.
 
 ## Checking a change
 
@@ -10,7 +10,7 @@ The user builds and switches the system. Check a change by evaluating it, which 
 GC_INITIAL_HEAP_SIZE=4G nix eval .#nixosConfigurations.default.config.system.build.toplevel.drvPath
 ```
 
-Evaluate every host the change can reach.
+Evaluate every host the change can reach. The `x86_64-linux` hosts evaluate on a VM on the Mac, but they do not build there.
 
 Evaluation does not run `noctalia config validate` or `niri validate`. Only the build (`make test`) runs them, so tell the user when a change touches the Noctalia or niri config. Format Nix with `nix fmt`.
 
@@ -26,10 +26,11 @@ Commit a change before the user switches to try it, even an experiment. The user
   - `modules/profiles/mac-vm.nix` defines `flake.modules.nixos.mac-vm` and `flake.modules.homeManager.mac-vm`: what every VM on the Mac gets on top of a profile. It holds the guest feature, the niri desktop, and the features that reach the Mac or its network. Its NixOS part adds its home-manager part to `home-manager.sharedModules`.
   - A host, `modules/hosts/<host>/default.nix`, imports one profile, mac-vm and one guest feature (`vmware-guest` or `utm-guest`). It sets its hostName and its two stateVersions, and builds `nixosConfigurations.<host>` from `nixos.<host>` alone. `default` (ahacop) and `client-vm` (client) run under VMware; `ahacop-utm` and `client-utm` run under UTM.
   - Anything that depends on the emulator, such as the network interface name, goes in its guest feature.
+  - `living-room` imports common, `gaming` and `kvm-host`, and no profile. It holds its own hardware settings and sets the size of each work VM in `kvmHost.vms`. `living-room-ahacop` and `living-room-client` import a profile, `kvm-guest` and `rex`.
   - Each feature is imported once along the way: the NixOS part if there is one, or else the home-manager part. The hostName must equal `<host>`, because the Makefile builds the system named after the hostname.
 - A setting every host gets goes in the base. A capability only some hosts want goes in its own feature, which only those hosts import. A setting for one host only goes in that host's module. Hosts only add: to keep something off one host, move it out of the base into a feature or a host module, and do not use `mkForce` or disable options.
 - A local evaluation reads only the files that git tracks. `make vm/install` and `make vm/copy` copy the tree without `.git`, so the VM build reads every file under `modules/`. Do not leave an untracked `.nix` file in `modules/`.
-- Each feature has one file or directory in `modules/` with its name: audio, cli-tools, containers, dictation, dictionary, ebook-collecting, ebook-production, ebook-reading, firefox, ghostty, git, guest, llm-agents, mac-host, networking, niri, nix-ld, nixvim, noctalia, notes, printing, ssh, theme, tmux, usb-drives, utm-guest, vmware-guest, writing and zsh. A feature holds one concern: everything for a purpose, such as `cli-tools` for the everyday admin tools, not one file per app and not a grab-bag.
+- Each feature has one file or directory in `modules/` with its name: audio, cli-tools, containers, dictation, dictionary, ebook-collecting, ebook-production, ebook-reading, firefox, gaming, ghostty, git, guest, kvm-guest, kvm-host, llm-agents, mac-host, networking, niri, nix-ld, nixvim, noctalia, notes, printing, rex, ssh, theme, tmux, usb-drives, utm-guest, vmware-guest, writing and zsh. A feature holds one concern: everything for a purpose, such as `cli-tools` for the everyday admin tools, not one file per app and not a grab-bag.
 - `modules/base/configuration.nix` and `modules/base/home.nix` are the base: `flake.modules.nixos.configuration` and `flake.modules.homeManager.home`, the system and user settings that every machine gets and that belong to no feature. Nothing in the base depends on the CPU architecture or on a VM. `configuration.nix` holds the system itself (boot, nix, the user, time, logging) and imports the features every host gets: audio, cli-tools, containers and ssh. `home.nix` has small shell tools such as starship and direnv, and the session variables.
 - `modules/guest/_hardware-configuration.nix` is the file that `nixos-generate-config` wrote. It fits any of these VMs, and the guest feature imports it. `nix fmt` does not format it.
 - No module gets `specialArgs`. A flake-parts module reads the flake inputs as `inputs` and the user name as `config.user`, from `modules/user.nix`. A NixOS or home-manager part uses them from the enclosing flake-parts module.
@@ -45,3 +46,9 @@ The Mac home directory is mounted at `/host` over HGFS. Never run a search or gl
 ## History rewrites
 
 `make upgrade-all` replaces the `Update flake` and `Update agents` commits at the tip of the branch. A branch that is already pushed then needs `git push --force-with-lease`.
+
+## The living-room desktop
+
+`gaming` boots the desktop into Steam's gamescope session through greetd. `kvm-host` bridges the Ethernet port, defines one `kvm-vm-<name>` systemd service for each entry in `kvmHost.vms`, and installs `vm-create`, `vm-up`, `vm-down`, `vm-status` and `vm-console`. A switch on the desktop does not restart a running VM.
+
+`kvm-guest` defines `system.build.kvmImage`, the disk image that `vm-create` builds. After that, each work VM updates itself with `make switch`, as a VM on the Mac does. `rex` runs the Rex server as a user service and turns on lingering for the user.
