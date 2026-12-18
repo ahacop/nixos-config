@@ -57,6 +57,7 @@ in
       "/var/lib/kvm-vms" = {
         device = "/dev/disk/by-label/vms";
         fsType = "ext4";
+        options = [ "nofail" ];
       };
     };
 

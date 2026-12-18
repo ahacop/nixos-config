@@ -154,6 +154,7 @@
               description = "KVM virtual machine ${name}";
               after = [ "network.target" ];
               restartIfChanged = false;
+              unitConfig.RequiresMountsFor = stateDir;
               path = [
                 pkgs.qemu_kvm
                 pkgs.socat
@@ -204,10 +205,17 @@
           })
           (pkgs.writeShellApplication {
             name = "vm-create";
-            runtimeInputs = [ pkgs.qemu_kvm ];
+            runtimeInputs = [
+              pkgs.qemu_kvm
+              pkgs.util-linux
+            ];
             text = ''
               ${checkName}
               flake=''${2:-.}
+              if ! mountpoint -q ${stateDir}; then
+                echo "${stateDir} is not mounted. Set up the VM disk first." >&2
+                exit 1
+              fi
               dir=${stateDir}/$name
               case "$name" in
                 ${diskSizeCase}
