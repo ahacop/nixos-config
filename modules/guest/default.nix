@@ -1,5 +1,5 @@
 # What every VM has, whichever emulator runs it: the hardware scan, x86_64
-# emulation, and the facts about the emulator. The vm profile imports this,
+# emulation, and the facts about the emulator. The mac-vm profile imports this,
 # each guest feature (vmware-guest, utm-guest) sets every option, and the
 # features that depend on the emulator read them instead of naming VMware or
 # UTM. A home-manager part reads them as osConfig.guest.

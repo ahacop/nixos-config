@@ -3,9 +3,8 @@ let
   inherit (config.flake.modules) nixos homeManager;
 in
 {
-  flake.modules.nixos.vm = {
+  flake.modules.nixos.mac-vm = {
     imports = [
-      nixos.common
       nixos.guest
       nixos.dictation
       nixos.niri
@@ -13,11 +12,12 @@ in
       nixos.networking
       nixos.mac-host
     ];
+
+    home-manager.sharedModules = [ homeManager.mac-vm ];
   };
 
-  flake.modules.homeManager.vm = {
+  flake.modules.homeManager.mac-vm = {
     imports = [
-      homeManager.common
       homeManager.noctalia
       homeManager.firefox
       homeManager.ghostty

@@ -1,6 +1,6 @@
 # What every machine gets: the base, the features that do not depend on a
-# desktop session or on the Mac, and the home-manager wiring. The vm profile
-# imports this and adds what a VM on the Mac gets.
+# desktop session or on the Mac, and the home-manager wiring. A profile
+# imports this. The mac-vm profile adds what a VM on the Mac gets.
 { inputs, config, ... }:
 let
   inherit (config.flake.modules) nixos homeManager;

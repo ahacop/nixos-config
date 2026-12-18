@@ -1,6 +1,6 @@
 # nix-ld: runs prebuilt Linux binaries that expect a standard dynamic loader
 # and /lib, such as the browsers `npx playwright install` downloads. Without
-# it, /lib/ld-linux-aarch64.so.1 is a stub that refuses them. The libraries
+# it, the loader under /lib is a stub that refuses them. The libraries
 # below are the ones Playwright's Chromium and headless shell load.
 {
   flake.modules.nixos.nix-ld =

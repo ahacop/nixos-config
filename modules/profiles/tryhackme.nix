@@ -1,5 +1,5 @@
-# The TryHackMe client-work profile: vm plus nix-ld. The VMware host
-# client-vm and the UTM host tryhackme-utm both run it.
+# The client-work profile: common plus nix-ld and the client git
+# signing key. Any machine for client work imports it.
 { config, ... }:
 let
   inherit (config) user;
@@ -8,24 +8,15 @@ in
 {
   flake.modules.nixos.tryhackme = {
     imports = [
-      nixos.vm
+      nixos.common
       nixos.nix-ld
     ];
-
-    # The NixOS release this machine was first installed with. It sets the
-    # defaults for stateful data such as database formats. Do not change it on
-    # upgrades.
-    system.stateVersion = "26.11";
 
     home-manager.users.${user}.imports = [ homeManager.tryhackme ];
   };
 
   flake.modules.homeManager.tryhackme = {
-    imports = [ homeManager.vm ];
-
-    # The release home-manager was first used with on this machine. Do not
-    # change it on upgrades.
-    home.stateVersion = "26.11";
+    imports = [ homeManager.common ];
 
     git.signingKeys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGZFrPt/m+IiEpwHAp/qpWmyPJVE5NcVlGpK3euexyx"
