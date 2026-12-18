@@ -5,6 +5,8 @@ NIXUSER ?= ahacop
 HDDEV ?= /dev/nvme0n1
 HOMEDEV ?=
 VMSDEV ?=
+WIFI_SSID ?=
+export WIFI_SSID
 
 DIGITS := 0 1 2 3 4 5 6 7 8 9
 part_prefix = $(1)$(if $(filter $(addprefix %,$(DIGITS)),$(1)),p,)
@@ -465,6 +467,10 @@ secrets/restore: ## Restore local secrets.env from 1Password
 # NIX_EVAL_ENV like the other targets. nixos-install keeps its temporary
 # files under /mnt, not in the installer's RAM.
 #
+# With WIFI_SSID set, it asks for the password of that Wi-Fi network and
+# writes a NetworkManager connection to the new system, outside the Nix
+# store, so the machine joins the network on its first boot.
+#
 # It copies no private keys. Run vm/secrets after the reboot.
 vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS ISO
 	@if [ "$(origin NIXNAME)" = file ]; then \
@@ -489,6 +495,16 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 		$(if $(HOMEDEV),$(call whole_disk,$(HOMEDEV),home,/home)) \
 		$(if $(VMSDEV),$(call whole_disk,$(VMSDEV),vms,/var/lib/kvm-vms)) \
 	"
+	@if [ -n "$$WIFI_SSID" ]; then \
+		read -r -s -p "Password for the Wi-Fi network $$WIFI_SSID: " psk; echo; \
+		printf '%s\n%s\n' "$$WIFI_SSID" "$$psk" | ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) ' \
+			set -e; umask 077; \
+			IFS= read -r ssid; IFS= read -r psk; \
+			dir=/mnt/etc/NetworkManager/system-connections; \
+			mkdir -p "$$dir"; \
+			printf "[connection]\nid=%s\ntype=wifi\n\n[wifi]\nmode=infrastructure\nssid=%s\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n" "$$ssid" "$$ssid" "$$psk" > "$$dir/wifi.nmconnection"; \
+		'; \
+	fi
 	rsync -av -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
 		--exclude='.git/' \
 		$(MAKEFILE_DIR)/ root@$(NIXADDR):/mnt/nix-config

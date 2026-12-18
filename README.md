@@ -107,8 +107,13 @@ clone of this repository on another machine:
 
 ```
 make vm/install NIXNAME=living-room NIXADDR=<address> \
-  HDDEV=<240 GB disk> HOMEDEV=<1 TB disk> VMSDEV=<other 1 TB disk>
+  HDDEV=<240 GB disk> HOMEDEV=<1 TB disk> VMSDEV=<other 1 TB disk> \
+  WIFI_SSID="<network name>"
 ```
+
+With `WIFI_SSID` set, the install asks for the password of that network and
+writes it to the new system, outside this repository and the Nix store. The
+desktop then joins the network on its first boot.
 
 `HDDEV` gets the system. All of `HOMEDEV` becomes `/home`, which holds the
 Steam library. All of `VMSDEV` holds the VM disks, mounted at
@@ -125,15 +130,16 @@ sudo mkfs.ext4 -L vms <first partition of the disk>
 sudo mount /var/lib/kvm-vms
 ```
 
-The installed system does not know the Wi-Fi network. After the reboot,
-press Ctrl+Alt+F2 at the desktop, log in as `ahacop` with the password
-`password`, and run:
+After the reboot, log in from the other machine with
+`ssh ahacop@living-room.local` and the password `password`, and run:
 
 ```
-nmcli --ask device wifi connect "<network name>"
 passwd
 sudo tailscale up
 ```
+
+If the desktop does not join the network, press Ctrl+Alt+F2 at the desktop,
+log in, and run `nmcli --ask device wifi connect "<network name>"`.
 
 Clone this repository on the desktop, and use `make switch` there.
 
