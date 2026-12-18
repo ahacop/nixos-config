@@ -3,6 +3,22 @@ NIXADDR ?= unset
 NIXPORT ?= 22
 NIXUSER ?= ahacop
 HDDEV ?= /dev/nvme0n1
+DATADEV ?=
+
+DIGITS := 0 1 2 3 4 5 6 7 8 9
+HDPART = $(HDDEV)$(if $(filter $(addprefix %,$(DIGITS)),$(HDDEV)),p,)
+DATAPART = $(DATADEV)$(if $(filter $(addprefix %,$(DIGITS)),$(DATADEV)),p,)
+
+DATA_DISK_COMMANDS = parted $(DATADEV) -- mklabel gpt; \
+	parted $(DATADEV) -- mkpart primary 1MB 500GB; \
+	parted $(DATADEV) -- mkpart primary 500GB 100\%; \
+	sleep 1; \
+	mkfs.ext4 -F -L vms $(DATAPART)1; \
+	mkfs.ext4 -F -L home $(DATAPART)2; \
+	sleep 1; \
+	mkdir -p /mnt/home /mnt/var/lib/kvm-vms; \
+	mount /dev/disk/by-label/home /mnt/home; \
+	mount /dev/disk/by-label/vms /mnt/var/lib/kvm-vms;
 
 # Get the path to this Makefile and directory
 MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
@@ -436,12 +452,16 @@ secrets/restore: ## Restore local secrets.env from 1Password
 	@chmod 600 "$(SECRETS_FILE)"
 	@echo "Done. Run 'source $(SECRETS_FILE)' or open a new shell to load it."
 
-# Installs this flake on a new VM that runs the NixOS installer ISO, with
-# root's password set to "root" in the VM console. It partitions and formats
-# HDDEV, copies this repository to /mnt/nix-config (/nix-config once the VM
+# Installs this flake on a new machine that runs the NixOS installer ISO, with
+# root's password set to "root" in its console. It partitions and formats
+# HDDEV, and DATADEV when that is set, copies this repository to /mnt/nix-config (/nix-config once the VM
 # boots), runs nixos-install on the flake and reboots. It does not run
 # nixos-generate-config: modules/guest/_hardware-configuration.nix
-# fits any VMware Fusion VM with an NVMe disk.
+# fits any VMware Fusion VM with an NVMe disk, and the living-room host
+# mounts its disks by the labels that this target writes.
+#
+# DATADEV is the second disk of the living-room host. It gets a 500 GB
+# partition for the VM disks and a partition with the remaining space for /home.
 #
 # The installer sets GC_INITIAL_HEAP_SIZE=1M, so nixos-install gets
 # NIX_EVAL_ENV like the other targets. nixos-install keeps its temporary
@@ -461,13 +481,14 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 		parted $(HDDEV) -- mkpart ESP fat32 1MB 512MB; \
 		parted $(HDDEV) -- set 3 esp on; \
 		sleep 1; \
-		mkfs.ext4 -L nixos $(HDDEV)p1; \
-		mkswap -L swap $(HDDEV)p2; \
-		mkfs.fat -F 32 -n boot $(HDDEV)p3; \
+		mkfs.ext4 -L nixos $(HDPART)1; \
+		mkswap -L swap $(HDPART)2; \
+		mkfs.fat -F 32 -n boot $(HDPART)3; \
 		sleep 1; \
 		mount /dev/disk/by-label/nixos /mnt; \
 		mkdir -p /mnt/boot; \
 		mount /dev/disk/by-label/boot /mnt/boot; \
+		$(if $(DATADEV),$(DATA_DISK_COMMANDS)) \
 	"
 	rsync -av -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
 		--exclude='.git/' \

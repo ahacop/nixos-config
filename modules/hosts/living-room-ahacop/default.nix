@@ -1,0 +1,24 @@
+{ inputs, config, ... }:
+let
+  inherit (config) user;
+  inherit (config.flake.modules) nixos;
+in
+{
+  flake.modules.nixos.living-room-ahacop = {
+    imports = [
+      nixos.ahacop
+      nixos.kvm-guest
+      nixos.rex
+    ];
+
+    networking.hostName = "living-room-ahacop";
+
+    system.stateVersion = "27.05";
+
+    home-manager.users.${user}.home.stateVersion = "27.05";
+  };
+
+  flake.nixosConfigurations.living-room-ahacop = inputs.nixpkgs.lib.nixosSystem {
+    modules = [ nixos.living-room-ahacop ];
+  };
+}

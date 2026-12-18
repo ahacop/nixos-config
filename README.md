@@ -67,6 +67,57 @@ The password for `ahacop` is `password` until you change it.
 From here on, work inside the VM. Clone this repository there and use
 `make test` and `make switch`.
 
+## Setup (living-room desktop)
+
+`living-room` is an AMD desktop (`x86_64-linux`). It boots into Steam and runs
+two work VMs under QEMU/KVM:
+
+- `living-room-ahacop` — the personal work VM.
+- `living-room-client` — the VM for client work.
+
+Each work VM is a headless NixOS system with a Rex server. It has its own
+disk, Nix store and address on the local network.
+
+### Install the desktop
+
+The install erases both disks. Turn off Secure Boot in the firmware, and
+connect the desktop to the network by cable, because the VMs share its
+Ethernet port through a bridge.
+
+Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
+"root", as for a VM. Run `lsblk` to find the names of the two disks. From a
+clone of this repository on another machine:
+
+```
+make vm/install NIXNAME=living-room NIXADDR=<address> \
+  HDDEV=<system disk> DATADEV=<2 TB disk>
+```
+
+`HDDEV` gets the system. `DATADEV` gets a 500 GB partition for the VM disks,
+mounted at `/var/lib/kvm-vms`, and a partition with the remaining space for `/home`.
+
+After the reboot, log in over SSH and change the password with `passwd`.
+Clone this repository on the desktop, and use `make switch` there.
+
+### Create and run the work VMs
+
+On the desktop, in the clone of this repository:
+
+```
+vm-create living-room-ahacop
+vm-up living-room-ahacop
+```
+
+`vm-create` builds a disk image from the VM's configuration and grows it to
+the size set in `kvmHost.vms`. `vm-up` and `vm-down` start and stop a VM,
+`vm-status` lists them, and `vm-console` opens the serial console. No VM
+starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
+
+A VM is reachable as `<name>.local`. Log in over SSH, change the password,
+and clone this repository there. From then on, `make switch` inside the VM
+updates it, as in a VM on the Mac. In the Rex app on the Mac, add the host
+`ssh://ahacop-room-ahacop.local`.
+
 ## Dev Shells (devflakes)
 
 The `devflakes/` directory holds language-specific Nix dev shells that are also
