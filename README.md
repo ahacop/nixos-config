@@ -80,21 +80,22 @@ disk, Nix store and address on the local network.
 
 ### Install the desktop
 
-The install erases both disks. Turn off Secure Boot in the firmware, and
+The install erases all three disks. Turn off Secure Boot in the firmware, and
 connect the desktop to the network by cable, because the VMs share its
 Ethernet port through a bridge.
 
 Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
-"root", as for a VM. Run `lsblk` to find the names of the two disks. From a
+"root", as for a VM. Run `lsblk -o NAME,SIZE,MODEL` to find the names of the three disks. From a
 clone of this repository on another machine:
 
 ```
 make vm/install NIXNAME=living-room NIXADDR=<address> \
-  HDDEV=<system disk> DATADEV=<2 TB disk>
+  HDDEV=<240 GB disk> HOMEDEV=<1 TB disk> VMSDEV=<other 1 TB disk>
 ```
 
-`HDDEV` gets the system. `DATADEV` gets a 500 GB partition for the VM disks,
-mounted at `/var/lib/kvm-vms`, and a partition with the remaining space for `/home`.
+`HDDEV` gets the system. All of `HOMEDEV` becomes `/home`, which holds the
+Steam library. All of `VMSDEV` holds the VM disks, mounted at
+`/var/lib/kvm-vms`.
 
 After the reboot, log in over SSH and change the password with `passwd`.
 Clone this repository on the desktop, and use `make switch` there.

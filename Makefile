@@ -3,22 +3,20 @@ NIXADDR ?= unset
 NIXPORT ?= 22
 NIXUSER ?= ahacop
 HDDEV ?= /dev/nvme0n1
-DATADEV ?=
+HOMEDEV ?=
+VMSDEV ?=
 
 DIGITS := 0 1 2 3 4 5 6 7 8 9
-HDPART = $(HDDEV)$(if $(filter $(addprefix %,$(DIGITS)),$(HDDEV)),p,)
-DATAPART = $(DATADEV)$(if $(filter $(addprefix %,$(DIGITS)),$(DATADEV)),p,)
+part_prefix = $(1)$(if $(filter $(addprefix %,$(DIGITS)),$(1)),p,)
+HDPART = $(call part_prefix,$(HDDEV))
 
-DATA_DISK_COMMANDS = parted $(DATADEV) -- mklabel gpt; \
-	parted $(DATADEV) -- mkpart primary 1MB 500GB; \
-	parted $(DATADEV) -- mkpart primary 500GB 100\%; \
+whole_disk = parted $(1) -- mklabel gpt; \
+	parted $(1) -- mkpart primary 1MB 100\%; \
 	sleep 1; \
-	mkfs.ext4 -F -L vms $(DATAPART)1; \
-	mkfs.ext4 -F -L home $(DATAPART)2; \
+	mkfs.ext4 -F -L $(2) $(call part_prefix,$(1))1; \
 	sleep 1; \
-	mkdir -p /mnt/home /mnt/var/lib/kvm-vms; \
-	mount /dev/disk/by-label/home /mnt/home; \
-	mount /dev/disk/by-label/vms /mnt/var/lib/kvm-vms;
+	mkdir -p /mnt$(3); \
+	mount /dev/disk/by-label/$(2) /mnt$(3);
 
 # Get the path to this Makefile and directory
 MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
@@ -454,14 +452,14 @@ secrets/restore: ## Restore local secrets.env from 1Password
 
 # Installs this flake on a new machine that runs the NixOS installer ISO, with
 # root's password set to "root" in its console. It partitions and formats
-# HDDEV, and DATADEV when that is set, copies this repository to /mnt/nix-config (/nix-config once the VM
+# HDDEV, and HOMEDEV and VMSDEV when they are set, copies this repository to /mnt/nix-config (/nix-config once the VM
 # boots), runs nixos-install on the flake and reboots. It does not run
 # nixos-generate-config: modules/guest/_hardware-configuration.nix
 # fits any VMware Fusion VM with an NVMe disk, and the living-room host
 # mounts its disks by the labels that this target writes.
 #
-# DATADEV is the second disk of the living-room host. It gets a 500 GB
-# partition for the VM disks and a partition with the remaining space for /home.
+# HOMEDEV and VMSDEV are the two data disks of the living-room host. All of
+# HOMEDEV becomes /home, and all of VMSDEV holds the VM disks.
 #
 # The installer sets GC_INITIAL_HEAP_SIZE=1M, so nixos-install gets
 # NIX_EVAL_ENV like the other targets. nixos-install keeps its temporary
@@ -488,7 +486,8 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 		mount /dev/disk/by-label/nixos /mnt; \
 		mkdir -p /mnt/boot; \
 		mount /dev/disk/by-label/boot /mnt/boot; \
-		$(if $(DATADEV),$(DATA_DISK_COMMANDS)) \
+		$(if $(HOMEDEV),$(call whole_disk,$(HOMEDEV),home,/home)) \
+		$(if $(VMSDEV),$(call whole_disk,$(VMSDEV),vms,/var/lib/kvm-vms)) \
 	"
 	rsync -av -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
 		--exclude='.git/' \
