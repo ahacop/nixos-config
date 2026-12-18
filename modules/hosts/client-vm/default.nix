@@ -1,4 +1,4 @@
-# The client-work VM under VMware Fusion: the tryhackme profile and
+# The client-work VM under VMware Fusion: the client profile and
 # the Mac VM desktop on vmware-guest.
 { inputs, config, ... }:
 let
@@ -8,7 +8,7 @@ in
 {
   flake.modules.nixos.client-vm = {
     imports = [
-      nixos.tryhackme
+      nixos.client
       nixos.mac-vm
       nixos.vmware-guest
     ];

@@ -7,7 +7,7 @@
       fullName = "Ara Hacopian";
       primaryEmail = "ara@hacopian.de";
       workEmail = "ara@changebot.ai";
-      tryhackmeEmail = "ara@tryhackme.com";
+      clientEmail = "ara@tryhackme.com";
 
       allowedSigners =
         lib.concatMapStrings
@@ -15,7 +15,7 @@
           [
             primaryEmail
             workEmail
-            tryhackmeEmail
+            clientEmail
           ];
     in
     {
@@ -60,7 +60,7 @@
               condition = "gitdir:~/code/tryhackme/";
               contents = {
                 user = {
-                  email = tryhackmeEmail;
+                  email = clientEmail;
                 };
               };
             }

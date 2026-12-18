@@ -1,4 +1,4 @@
-# The client-work VM under UTM: the tryhackme profile and the Mac
+# The client-work VM under UTM: the client profile and the Mac
 # VM desktop on utm-guest.
 { inputs, config, ... }:
 let
@@ -6,16 +6,16 @@ let
   inherit (config.flake.modules) nixos;
 in
 {
-  flake.modules.nixos.tryhackme-utm = {
+  flake.modules.nixos.client-utm = {
     imports = [
-      nixos.tryhackme
+      nixos.client
       nixos.mac-vm
       nixos.utm-guest
     ];
 
     # The Makefile builds the configuration with this host's name, so the
     # hostname and the name of the nixosConfiguration must match.
-    networking.hostName = "tryhackme-utm";
+    networking.hostName = "client-utm";
 
     # The NixOS release this machine was first installed with. It sets the
     # defaults for stateful data such as database formats. Do not change it on
@@ -29,7 +29,7 @@ in
     };
   };
 
-  flake.nixosConfigurations.tryhackme-utm = inputs.nixpkgs.lib.nixosSystem {
-    modules = [ nixos.tryhackme-utm ];
+  flake.nixosConfigurations.client-utm = inputs.nixpkgs.lib.nixosSystem {
+    modules = [ nixos.client-utm ];
   };
 }
