@@ -108,6 +108,17 @@ make vm/install NIXNAME=living-room NIXADDR=<address> \
 Steam library. All of `VMSDEV` holds the VM disks, mounted at
 `/var/lib/kvm-vms`.
 
+To keep a disk for now, leave `VMSDEV` out. The desktop boots without the VM
+disk, and `vm-create` and `vm-up` refuse to run. To add the disk later, run
+this on the desktop:
+
+```
+sudo parted <disk> -- mklabel gpt
+sudo parted <disk> -- mkpart primary 1MB 100%
+sudo mkfs.ext4 -L vms <first partition of the disk>
+sudo mount /var/lib/kvm-vms
+```
+
 The installed system does not know the Wi-Fi network. After the reboot,
 press Ctrl+Alt+F2 at the desktop, log in as `ahacop` with the password
 `password`, and run:
