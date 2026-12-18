@@ -91,7 +91,14 @@
         networking = {
           useNetworkd = true;
           useDHCP = false;
+          networkmanager.unmanaged = [
+            "interface-name:br0"
+            "interface-name:vmtap*"
+          ];
+          firewall.interfaces.br0.allowedUDPPorts = [ 67 ];
         };
+
+        boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
 
         systemd.network = {
           wait-online.enable = false;
@@ -100,17 +107,26 @@
             Kind = "bridge";
           };
           networks = {
-            "20-lan" = {
-              matchConfig.Name = "en*";
-              networkConfig.Bridge = "br0";
-            };
             "20-vmtap" = {
               matchConfig.Name = "vmtap*";
               networkConfig.Bridge = "br0";
             };
             "30-br0" = {
               matchConfig.Name = "br0";
-              networkConfig.DHCP = "yes";
+              address = [ "10.0.100.1/24" ];
+              networkConfig = {
+                ConfigureWithoutCarrier = true;
+                DHCPServer = true;
+                IPMasquerade = "ipv4";
+              };
+              dhcpServerConfig = {
+                PoolOffset = 100;
+                PoolSize = 100;
+                DNS = [
+                  "1.1.1.1"
+                  "8.8.8.8"
+                ];
+              };
             };
           };
         };

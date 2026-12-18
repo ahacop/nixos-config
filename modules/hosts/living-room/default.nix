@@ -9,6 +9,7 @@ in
       nixos.common
       nixos.gaming
       nixos.kvm-host
+      nixos.tailscale
     ];
 
     networking.hostName = "living-room";
@@ -23,6 +24,10 @@ in
       "usb_storage"
       "sd_mod"
     ];
+
+    networking.networkmanager.enable = true;
+
+    users.users.${user}.extraGroups = [ "networkmanager" ];
 
     hardware = {
       enableRedistributableFirmware = true;

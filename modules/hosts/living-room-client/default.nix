@@ -9,6 +9,7 @@ in
       nixos.client
       nixos.kvm-guest
       nixos.rex
+      nixos.tailscale
     ];
 
     networking.hostName = "living-room-client";
