@@ -1,4 +1,4 @@
-# The personal profile: common plus USB drives and the ebook tools. The
+# The personal profile: vm plus USB drives and the ebook tools. The
 # VMware host default and the UTM host ahacop-utm both run it.
 { config, ... }:
 let
@@ -8,7 +8,7 @@ in
 {
   flake.modules.nixos.ahacop = {
     imports = [
-      nixos.common
+      nixos.vm
       nixos.usb-drives
     ];
 
@@ -22,7 +22,7 @@ in
 
   flake.modules.homeManager.ahacop = {
     imports = [
-      homeManager.common
+      homeManager.vm
       homeManager.ebook-collecting
       homeManager.ebook-production
     ];

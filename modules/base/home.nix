@@ -70,27 +70,18 @@
 
       xdg.enable = true;
 
-      xdg.mimeApps = {
-        enable = true;
-        defaultApplications = {
-          "application/pdf" = [ "org.pwmt.zathura.desktop" ];
-        };
-      };
+      xdg.mimeApps.enable = true;
 
       home = {
         packages = with pkgs; [
           inputs.erwindb.packages.${pkgs.stdenv.hostPlatform.system}.default
           cargo-sweep
-          zathura
         ];
         sessionVariables = {
           PAGER = "less";
           # Read by every less invocation, not only the ones started through
           # PAGER. -X keeps the output on screen after less exits.
           LESS = "-FirSwX";
-          # Ollama runs on the Mac host. Resolved via mDNS (Avahi, in
-          # modules/networking.nix) so it survives the host's IP changing.
-          OLLAMA_HOST = "http://chunky-peanut-butter.local:11434";
         };
       };
     };
