@@ -76,16 +76,27 @@ two work VMs under QEMU/KVM:
 - `living-room-client` — the VM for client work.
 
 Each work VM is a headless NixOS system with a Rex server. It has its own
-disk, Nix store and address on the local network.
+disk and Nix store. The desktop uses Wi-Fi, so the VMs sit on a private
+network behind it, and other machines reach them over Tailscale.
 
 ### Install the desktop
 
-The install erases all three disks. Turn off Secure Boot in the firmware, and
-connect the desktop to the network by cable, because the VMs share its
-Ethernet port through a bridge.
+The install erases all three disks. Turn off Secure Boot in the firmware.
 
 Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
-"root", as for a VM. Run `lsblk -o NAME,SIZE,MODEL` to find the names of the three disks. From a
+"root", as for a VM. Connect the installer to Wi-Fi:
+
+```
+sudo systemctl start wpa_supplicant
+wpa_cli
+> add_network
+> set_network 0 ssid "<network name>"
+> set_network 0 psk "<password>"
+> enable_network 0
+> quit
+```
+
+Run `lsblk -o NAME,SIZE,MODEL` to find the names of the three disks. From a
 clone of this repository on another machine:
 
 ```
@@ -97,7 +108,16 @@ make vm/install NIXNAME=living-room NIXADDR=<address> \
 Steam library. All of `VMSDEV` holds the VM disks, mounted at
 `/var/lib/kvm-vms`.
 
-After the reboot, log in over SSH and change the password with `passwd`.
+The installed system does not know the Wi-Fi network. After the reboot,
+press Ctrl+Alt+F2 at the desktop, log in as `ahacop` with the password
+`password`, and run:
+
+```
+nmcli --ask device wifi connect "<network name>"
+passwd
+sudo tailscale up
+```
+
 Clone this repository on the desktop, and use `make switch` there.
 
 ### Create and run the work VMs
@@ -114,10 +134,13 @@ the size set in `kvmHost.vms`. `vm-up` and `vm-down` start and stop a VM,
 `vm-status` lists them, and `vm-console` opens the serial console. No VM
 starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
 
-A VM is reachable as `<name>.local`. Log in over SSH, change the password,
-and clone this repository there. From then on, `make switch` inside the VM
-updates it, as in a VM on the Mac. In the Rex app on the Mac, add the host
-`ssh://ahacop-room-ahacop.local`.
+From the desktop, a new VM is reachable as `<name>.local`. Log in over SSH,
+change the password, and run `sudo tailscale up` to add the VM to the
+tailnet. Clone this repository in the VM. From then on, `make switch` inside
+the VM updates it, as in a VM on the Mac.
+
+Other machines on the tailnet reach the VM by its name. In the Rex app on
+the Mac, add the host `ssh://ahacop@living-room-ahacop`.
 
 ## Dev Shells (devflakes)
 
