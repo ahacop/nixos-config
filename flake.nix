@@ -93,6 +93,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";

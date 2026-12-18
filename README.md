@@ -15,8 +15,10 @@ Download the `aarch64` NixOS ISO from the
 Create a VMware Fusion VM with these settings:
 
 - ISO: NixOS 24.05 or later.
-- Disk: NVMe, 150 GB+. `make vm/install` partitions `/dev/nvme0n1`; set
-  `HDDEV` if the disk shows up under another name.
+- Disk: NVMe, 150 GB+. For a VMware host, `make vm/install` erases the disk
+  that the disko layout in `modules/vm-disk.nix` names. For a UTM host it
+  partitions `/dev/nvme0n1`; set `HDDEV` if the disk shows up under another
+  name.
 - CPU/Memory: at least half the cores and half the RAM.
 - Graphics: Full acceleration, full resolution, maximum graphics RAM.
 - Network: Bridged, so the VM gets its own address on the local network.

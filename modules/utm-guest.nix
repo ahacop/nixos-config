@@ -30,6 +30,22 @@
 
       boot.kernelParams = [ "video=Virtual-1:2560x1600@60" ];
 
+      fileSystems = {
+        "/" = {
+          device = "/dev/disk/by-label/nixos";
+          fsType = "ext4";
+        };
+
+        "/boot" = {
+          device = "/dev/disk/by-label/boot";
+          fsType = "vfat";
+          options = [
+            "fmask=0022"
+            "dmask=0022"
+          ];
+        };
+      };
+
       # Lets UTM shut the guest down cleanly and query its state.
       services.qemuGuest.enable = true;
 

@@ -1,12 +1,18 @@
 # Running as a VMware Fusion guest on the Mac: GL through the VMware SVGA
 # driver, open-vm-tools, clipboard sync with the Mac, and the Mac's shared
 # folders at /host.
-{ inputs, ... }:
+{ inputs, config, ... }:
+let
+  inherit (config.flake.modules) nixos;
+in
 {
   flake.modules.nixos.vmware-guest =
     { config, pkgs, ... }:
     {
-      imports = [ inputs.clipway.nixosModules.default ];
+      imports = [
+        inputs.clipway.nixosModules.default
+        nixos.vm-disk
+      ];
 
       # Hardware 3D acceleration for VMware. This installs the mesa drivers,
       # vmwgfx among them, under /run/opengl-driver, where the GL and Vulkan
@@ -14,6 +20,7 @@
       hardware.graphics.enable = true;
 
       guest = {
+        diskDevice = "/dev/disk/by-id/nvme-VMware_Virtual_NVMe_Disk_VMware_NVME_0000";
         # The emulated NIC comes up as enp2s0.
         networkInterface = "enp2s0";
         # VMware Fusion's virtual mouse.

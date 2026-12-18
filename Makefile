@@ -8,18 +8,6 @@ VMSDEV ?=
 WIFI_SSID ?=
 export WIFI_SSID
 
-DIGITS := 0 1 2 3 4 5 6 7 8 9
-part_prefix = $(1)$(if $(filter $(addprefix %,$(DIGITS)),$(1)),p,)
-HDPART = $(call part_prefix,$(HDDEV))
-
-whole_disk = parted $(1) -- mklabel gpt; \
-	parted $(1) -- mkpart primary 1MB 100\%; \
-	sleep 1; \
-	mkfs.ext4 -F -L $(2) $(call part_prefix,$(1))1; \
-	sleep 1; \
-	mkdir -p /mnt$(3); \
-	mount /dev/disk/by-label/$(2) /mnt$(3);
-
 # Get the path to this Makefile and directory
 MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
@@ -453,15 +441,16 @@ secrets/restore: ## Restore local secrets.env from 1Password
 	@echo "Done. Run 'source $(SECRETS_FILE)' or open a new shell to load it."
 
 # Installs this flake on a new machine that runs the NixOS installer ISO, with
-# root's password set to "root" in its console. It partitions and formats
-# HDDEV, and HOMEDEV and VMSDEV when they are set, copies this repository to /mnt/nix-config (/nix-config once the VM
-# boots), runs nixos-install on the flake and reboots. It does not run
-# nixos-generate-config: modules/guest/_hardware-configuration.nix
-# fits any VMware Fusion VM with an NVMe disk, and the living-room host
-# mounts its disks by the labels that this target writes.
+# root's password set to "root" in its console. It copies this repository to
+# the installer and runs scripts/install-disks.sh there, then copies the
+# repository to /mnt/nix-config (/nix-config once the machine boots), runs
+# nixos-install on the flake and reboots.
 #
-# HOMEDEV and VMSDEV are the two data disks of the living-room host. All of
-# HOMEDEV becomes /home, and all of VMSDEV holds the VM disks.
+# For a host with a disko layout, install-disks.sh erases and formats the
+# disks that the layout names, and ignores HDDEV. For any other host it
+# partitions HDDEV, and HOMEDEV and VMSDEV when they are set. HOMEDEV and
+# VMSDEV are the two data disks of the living-room host: all of HOMEDEV
+# becomes /home, and all of VMSDEV holds the VM disks.
 #
 # The installer sets GC_INITIAL_HEAP_SIZE=1M, so nixos-install gets
 # NIX_EVAL_ENV like the other targets. nixos-install keeps its temporary
@@ -477,23 +466,12 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 		echo "Set NIXNAME to the host to install, e.g. NIXNAME=default or NIXNAME=client-vm."; \
 		exit 1; \
 	fi
+	rsync -a --delete -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
+		--exclude='.git/' \
+		$(MAKEFILE_DIR)/ root@$(NIXADDR):/tmp/nix-config
 	ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) " \
-		set -e; \
-		parted $(HDDEV) -- mklabel gpt; \
-		parted $(HDDEV) -- mkpart primary 512MB -8GB; \
-		parted $(HDDEV) -- mkpart primary linux-swap -8GB 100\%; \
-		parted $(HDDEV) -- mkpart ESP fat32 1MB 512MB; \
-		parted $(HDDEV) -- set 3 esp on; \
-		sleep 1; \
-		mkfs.ext4 -L nixos $(HDPART)1; \
-		mkswap -L swap $(HDPART)2; \
-		mkfs.fat -F 32 -n boot $(HDPART)3; \
-		sleep 1; \
-		mount /dev/disk/by-label/nixos /mnt; \
-		mkdir -p /mnt/boot; \
-		mount /dev/disk/by-label/boot /mnt/boot; \
-		$(if $(HOMEDEV),$(call whole_disk,$(HOMEDEV),home,/home)) \
-		$(if $(VMSDEV),$(call whole_disk,$(VMSDEV),vms,/var/lib/kvm-vms)) \
+		HDDEV='$(HDDEV)' HOMEDEV='$(HOMEDEV)' VMSDEV='$(VMSDEV)' $(NIX_EVAL_ENV) \
+			bash /tmp/nix-config/scripts/install-disks.sh '$(NIXNAME)' \
 	"
 	@if [ -n "$$WIFI_SSID" ]; then \
 		read -r -s -p "Password for the Wi-Fi network $$WIFI_SSID: " psk; echo; \
@@ -507,10 +485,8 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 			printf "[connection]\nid=%s\ntype=wifi\n\n[wifi]\nmode=infrastructure\nssid=%s\n\n[wifi-security]\nkey-mgmt=%s\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n" "$$ssid" "$$ssid" "$$km" "$$psk" > "$$dir/wifi.nmconnection"; \
 		'; \
 	fi
-	rsync -av -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
-		--exclude='.git/' \
-		$(MAKEFILE_DIR)/ root@$(NIXADDR):/mnt/nix-config
 	ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) " \
+		cp -a /tmp/nix-config /mnt/nix-config && \
 		$(NIX_EVAL_ENV) nixos-install --flake '/mnt/nix-config#$(NIXNAME)' --no-root-passwd \
 			--option extra-substituters '$(INSTALL_SUBSTITUTERS)' \
 			--option extra-trusted-public-keys '$(INSTALL_TRUSTED_KEYS)' \
