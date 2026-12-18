@@ -1,11 +1,15 @@
-# Facts about the emulator a VM runs under. Common imports this, each guest
-# feature (vmware-guest, utm-guest) sets every option, and the features that
-# depend on the emulator read them instead of naming VMware or UTM. A
-# home-manager part reads them as osConfig.guest.
+# What every VM has, whichever emulator runs it: the hardware scan, x86_64
+# emulation, and the facts about the emulator. The vm profile imports this,
+# each guest feature (vmware-guest, utm-guest) sets every option, and the
+# features that depend on the emulator read them instead of naming VMware or
+# UTM. A home-manager part reads them as osConfig.guest.
 {
   flake.modules.nixos.guest =
     { lib, ... }:
     {
+      # Include the results of the hardware scan.
+      imports = [ ./_hardware-configuration.nix ];
+
       options.guest = {
         networkInterface = lib.mkOption {
           type = lib.types.str;
@@ -51,6 +55,15 @@
             needs it, and falls back to software rendering when it is missing.
           '';
         };
+      };
+
+      config.boot = {
+        # VMware, Parallels both only support this being 0 otherwise you see
+        # "error switching console mode" on boot.
+        loader.systemd-boot.consoleMode = "0";
+
+        # Setup qemu so we can run x86_64 binaries
+        binfmt.emulatedSystems = [ "x86_64-linux" ];
       };
     };
 }

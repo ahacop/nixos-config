@@ -440,7 +440,7 @@ secrets/restore: ## Restore local secrets.env from 1Password
 # root's password set to "root" in the VM console. It partitions and formats
 # HDDEV, copies this repository to /mnt/nix-config (/nix-config once the VM
 # boots), runs nixos-install on the flake and reboots. It does not run
-# nixos-generate-config: modules/base/_hardware-configuration.nix
+# nixos-generate-config: modules/guest/_hardware-configuration.nix
 # fits any VMware Fusion VM with an NVMe disk.
 #
 # The installer sets GC_INITIAL_HEAP_SIZE=1M, so nixos-install gets

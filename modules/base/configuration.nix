@@ -11,9 +11,6 @@ in
     { pkgs, ... }:
     {
       imports = [
-        # Include the results of the hardware scan.
-        ./_hardware-configuration.nix
-
         nixos.audio
         nixos.cli-tools
         nixos.containers
@@ -40,16 +37,9 @@ in
           systemd-boot.enable = true;
           systemd-boot.configurationLimit = 10;
           efi.canTouchEfiVariables = true;
-
-          # VMware, Parallels both only support this being 0 otherwise you see
-          # "error switching console mode" on boot.
-          systemd-boot.consoleMode = "0";
         };
 
         tmp.cleanOnBoot = true;
-
-        # Setup qemu so we can run x86_64 binaries
-        binfmt.emulatedSystems = [ "x86_64-linux" ];
       };
 
       systemd.tmpfiles.rules = [ "q /tmp 1777 root root 10d" ];

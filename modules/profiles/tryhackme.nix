@@ -1,4 +1,4 @@
-# The TryHackMe client-work profile: common plus nix-ld. The VMware host
+# The TryHackMe client-work profile: vm plus nix-ld. The VMware host
 # client-vm and the UTM host tryhackme-utm both run it.
 { config, ... }:
 let
@@ -8,7 +8,7 @@ in
 {
   flake.modules.nixos.tryhackme = {
     imports = [
-      nixos.common
+      nixos.vm
       nixos.nix-ld
     ];
 
@@ -21,7 +21,7 @@ in
   };
 
   flake.modules.homeManager.tryhackme = {
-    imports = [ homeManager.common ];
+    imports = [ homeManager.vm ];
 
     # The release home-manager was first used with on this machine. Do not
     # change it on upgrades.

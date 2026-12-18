@@ -1,11 +1,17 @@
-# Commands that reach the Mac that runs this VM: notify-macos shows a macOS
+# What reaches the Mac that runs this VM: notify-macos shows a macOS
 # notification, get-dir-sound picks a macOS system sound for the current
-# directory, and copy-screenshot copies screenshots from the Mac desktop.
-{ inputs, ... }:
+# directory, copy-screenshot copies screenshots from the Mac desktop, and
+# OLLAMA_HOST points at the Ollama server on the Mac.
+{ inputs, config, ... }:
+let
+  inherit (config.flake.modules) homeManager;
+in
 {
   flake.modules.nixos.mac-host =
     { pkgs, ... }:
     {
+      home-manager.sharedModules = [ homeManager.mac-host ];
+
       environment.systemPackages = with pkgs; [
         # macOS notification bridge.
         (writeShellScriptBin "notify-macos" ''
@@ -98,4 +104,10 @@
         })
       ];
     };
+
+  flake.modules.homeManager.mac-host = {
+    # Ollama runs on the Mac host. Resolved via mDNS (Avahi, in
+    # modules/networking.nix) so it survives the host's IP changing.
+    home.sessionVariables.OLLAMA_HOST = "http://chunky-peanut-butter.local:11434";
+  };
 }
