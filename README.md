@@ -96,6 +96,9 @@ wpa_cli
 > quit
 ```
 
+For a network that accepts only WPA3, also enter `set_network 0 key_mgmt SAE`
+and `set_network 0 ieee80211w 2` before `enable_network 0`.
+
 Run `ip -4 addr`. The address for `NIXADDR` is the number after `inet` on the
 Wi-Fi interface, whose name starts with `wl`, without the `/24`.
 
@@ -113,7 +116,8 @@ make vm/install NIXNAME=living-room NIXADDR=<address> \
 
 With `WIFI_SSID` set, the install asks for the password of that network and
 writes it to the new system, outside this repository and the Nix store. The
-desktop then joins the network on its first boot.
+desktop then joins the network on its first boot. It uses WPA3 when the
+installer is connected with WPA3, and WPA2 otherwise.
 
 `HDDEV` gets the system. All of `HOMEDEV` becomes `/home`, which holds the
 Steam library. All of `VMSDEV` holds the VM disks, mounted at
