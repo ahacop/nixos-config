@@ -502,7 +502,9 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 			IFS= read -r ssid; IFS= read -r psk; \
 			dir=/mnt/etc/NetworkManager/system-connections; \
 			mkdir -p "$$dir"; \
-			printf "[connection]\nid=%s\ntype=wifi\n\n[wifi]\nmode=infrastructure\nssid=%s\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n" "$$ssid" "$$ssid" "$$psk" > "$$dir/wifi.nmconnection"; \
+			km=wpa-psk; \
+			if wpa_cli status 2>/dev/null | grep -q "^key_mgmt=.*SAE"; then km=sae; fi; \
+			printf "[connection]\nid=%s\ntype=wifi\n\n[wifi]\nmode=infrastructure\nssid=%s\n\n[wifi-security]\nkey-mgmt=%s\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n" "$$ssid" "$$ssid" "$$km" "$$psk" > "$$dir/wifi.nmconnection"; \
 		'; \
 	fi
 	rsync -av -e 'ssh $(SSH_OPTIONS) -p$(NIXPORT)' \
