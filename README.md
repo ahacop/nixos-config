@@ -96,7 +96,13 @@ wpa_cli
 > quit
 ```
 
-Run `lsblk -o NAME,SIZE,MODEL` to find the names of the three disks. From a
+Run `ip -4 addr`. The address for `NIXADDR` is the number after `inet` on the
+Wi-Fi interface, whose name starts with `wl`, without the `/24`.
+
+Run `lsblk -d -o NAME,SIZE,MODEL` to find the disks. The 240 GB disk shows
+about `223.6G` and a 1 TB disk about `931.5G`. A disk value is `/dev/` and
+the name, such as `/dev/sda` or `/dev/nvme0n1`. The USB stick is in the
+list too. From a
 clone of this repository on another machine:
 
 ```
