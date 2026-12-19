@@ -46,6 +46,11 @@
           kernelParams = [ "quiet" ];
           consoleLogLevel = 3;
         };
+
+        systemd.services.plymouth-quit.serviceConfig.ExecStart = [
+          ""
+          "${pkgs.plymouth}/bin/plymouth quit --retain-splash"
+        ];
       };
     };
 }
