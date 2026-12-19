@@ -29,9 +29,11 @@ in
 
       hardware.xpadneo.enable = true;
 
-      services.udev.extraRules = ''
-        ACTION!="remove", DRIVERS=="xpadneo", SUBSYSTEM=="hidraw", MODE:="0000", TAG-="uaccess"
-      '';
+      services.udev.packages = [
+        (pkgs.writeTextDir "lib/udev/rules.d/72-xpadneo-disable-hidraw.rules" ''
+          ACTION!="remove", DRIVERS=="xpadneo", SUBSYSTEM=="hidraw", MODE:="0000", TAG-="uaccess"
+        '')
+      ];
 
       hardware.logitech.wireless = {
         enable = true;
