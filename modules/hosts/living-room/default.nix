@@ -4,10 +4,11 @@ let
   inherit (config.flake.modules) nixos homeManager;
 in
 {
-  flake.modules.nixos.living-room = {
+  flake.modules.nixos.living-room = { pkgs, ... }: {
     imports = [
       nixos.common
       nixos.gaming
+      nixos.boot-splash
       nixos.kvm-host
       nixos.tailscale
       inputs.disko.nixosModules.disko
@@ -16,6 +17,14 @@ in
     networking.hostName = "living-room";
 
     nixpkgs.hostPlatform = "x86_64-linux";
+
+    bootSplash.image = pkgs.requireFile {
+      name = "living-room-splash.png";
+      hash = "sha256-SHJ5TmibLag8ZD6ZTI32jpghMoKytyvsoDnrtzuxt+g=";
+      message = "Add the splash picture to the store: nix-store --add-fixed sha256 living-room-splash.png";
+    };
+
+    boot.initrd.kernelModules = [ "amdgpu" ];
 
     boot.initrd.availableKernelModules = [
       "nvme"
