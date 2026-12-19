@@ -29,6 +29,11 @@ in
 
       hardware.xpadneo.enable = true;
 
+      hardware.logitech.wireless = {
+        enable = true;
+        enableGraphical = true;
+      };
+
       services.greetd = {
         enable = true;
         settings = {
