@@ -13,6 +13,8 @@ in
 
       programs.gamemode.enable = true;
 
+      environment.systemPackages = [ pkgs.heroic ];
+
       hardware.graphics = {
         enable = true;
         enable32Bit = true;
