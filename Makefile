@@ -82,7 +82,7 @@ LLM_AGENTS_SYSTEM := aarch64-linux
 .DEFAULT_GOAL := help
 
 # Phony targets
-.PHONY: deploy
+.PHONY: deploy vm/create
 .PHONY: help clean optimize check-versions upgrade-agents upgrade-all reload-shell restart-shell switch test vm/install vm/secrets vm/copy vm/switch
 .PHONY: disk-status gc-roots docker-volumes stale-results stale-direnvs stale-targets bloated-direnvs clean-results clean-direnvs clean-targets clean-direnv-profiles clean-caches clean-stores clean-docker-layers clean-all
 .PHONY: secrets/backup secrets/restore
@@ -402,6 +402,11 @@ restart-shell: ## Restart the Noctalia shell (needed after adding a plugin)
 
 deploy: ## Build and activate a living-room host on that host (HOST=living-room)
 	$(NIX_EVAL_ENV) nix run --inputs-from . nixpkgs#deploy-rs -- --skip-checks ".#$(HOST)"
+
+vm/create: ## Build the first disk of a living-room work VM on the desktop (HOST=living-room-ahacop)
+	drv=$$($(NIX_EVAL_ENV) nix eval --raw ".#nixosConfigurations.$(HOST).config.system.build.kvmImage.drvPath") && \
+	nix copy --derivation --to "ssh-ng://$(NIXUSER)@living-room.local" "$$drv" && \
+	ssh -t "$(NIXUSER)@living-room.local" vm-create "$(HOST)" "$$drv"
 
 switch: ## Apply configuration changes (rebuilds and switches)
 	sudo env $(NIX_EVAL_ENV) nixos-rebuild switch --flake ".#${NIXNAME}"
