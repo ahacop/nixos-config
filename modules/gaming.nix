@@ -20,6 +20,13 @@ in
 
       services.pipewire.alsa.support32Bit = true;
 
+      hardware.bluetooth = {
+        enable = true;
+        powerOnBoot = true;
+      };
+
+      hardware.xpadneo.enable = true;
+
       services.greetd = {
         enable = true;
         settings = {
