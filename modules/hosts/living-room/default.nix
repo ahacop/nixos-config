@@ -86,12 +86,23 @@ in
           };
         };
       };
-    };
 
-    fileSystems."/var/lib/kvm-vms" = {
-      device = "/dev/disk/by-label/vms";
-      fsType = "ext4";
-      options = [ "nofail" ];
+      vms = {
+        type = "disk";
+        device = "/dev/disk/by-id/nvme-Force_MP600_2046822900012855450C";
+        content = {
+          type = "gpt";
+          partitions.vms = {
+            size = "100%";
+            content = {
+              type = "filesystem";
+              format = "ext4";
+              mountpoint = "/var/lib/kvm-vms";
+              mountOptions = [ "nofail" ];
+            };
+          };
+        };
+      };
     };
 
     kvmHost.vms = {

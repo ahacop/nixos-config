@@ -83,10 +83,11 @@ network behind it, and other machines reach them over Tailscale.
 
 ### Install the desktop
 
-The install erases the two disks that the disko layout in
+The install erases the three disks that the disko layout in
 `modules/hosts/living-room/default.nix` names: the 240 GB SSD for the system,
-and the 2 TB NVMe disk, where the first 1000 GB become `/home` and the
-remaining space stays empty. Turn off Secure Boot in the firmware, and turn on SVM
+the 2 TB NVMe disk, where the first 1000 GB become `/home` and the
+remaining space stays empty, and the 1 TB NVMe disk, which holds the disk
+images of the work VMs at `/var/lib/kvm-vms`. Turn off Secure Boot in the firmware, and turn on SVM
 for the work VMs.
 
 Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
@@ -107,17 +108,6 @@ make vm/install NIXNAME=living-room NIXADDR=<address>
 The install copies the installer's Wi-Fi connection to the new system,
 outside this repository and the Nix store. The desktop then joins the same
 network on its first boot.
-
-The disk for the work VMs is not part of the layout. The desktop boots
-without it, and `vm-create` and `vm-up` refuse to run. To add it, run this
-on the desktop:
-
-```
-sudo parted <disk> -- mklabel gpt
-sudo parted <disk> -- mkpart primary 1MB 100%
-sudo mkfs.ext4 -L vms <first partition of the disk>
-sudo mount /var/lib/kvm-vms
-```
 
 After the reboot, log in from the other machine with
 `ssh ahacop@living-room.local` and the password `password`, and run:
