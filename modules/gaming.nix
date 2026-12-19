@@ -8,7 +8,13 @@ in
     {
       programs.steam = {
         enable = true;
-        gamescopeSession.enable = true;
+        gamescopeSession = {
+          enable = true;
+          args = [
+            "-F"
+            "fsr"
+          ];
+        };
       };
 
       programs.gamemode.enable = true;
