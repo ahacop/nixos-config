@@ -83,51 +83,34 @@ network behind it, and other machines reach them over Tailscale.
 
 ### Install the desktop
 
-The install erases all three disks. Turn off Secure Boot in the firmware.
+The install erases the two disks that the disko layout in
+`modules/hosts/living-room/default.nix` names: the 240 GB SSD for the system,
+and the 2 TB NVMe disk, where the first 1000 GB become `/home` and the
+remaining space stays empty. Turn off Secure Boot in the firmware, and turn on SVM
+for the work VMs.
 
 Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
 "root", as for a VM. Connect the installer to Wi-Fi:
 
 ```
-sudo systemctl start wpa_supplicant
-wpa_cli
-> add_network
-> set_network 0 ssid "<network name>"
-> set_network 0 psk "<password>"
-> enable_network 0
-> quit
+nmcli device wifi connect "<network name>" --ask
 ```
-
-For a network that accepts only WPA3, also enter `set_network 0 key_mgmt SAE`
-and `set_network 0 ieee80211w 2` before `enable_network 0`.
 
 Run `ip -4 addr`. The address for `NIXADDR` is the number after `inet` on the
-Wi-Fi interface, whose name starts with `wl`, without the `/24`.
-
-Run `lsblk -d -o NAME,SIZE,MODEL` to find the disks. The 240 GB disk shows
-about `223.6G` and a 1 TB disk about `931.5G`. A disk value is `/dev/` and
-the name, such as `/dev/sda` or `/dev/nvme0n1`. The USB stick is in the
-list too. From a
-clone of this repository on another machine:
+Wi-Fi interface, whose name starts with `wl`, without the `/24`. From a clone
+of this repository on another machine:
 
 ```
-make vm/install NIXNAME=living-room NIXADDR=<address> \
-  HDDEV=<240 GB disk> HOMEDEV=<1 TB disk> VMSDEV=<other 1 TB disk> \
-  WIFI_SSID="<network name>"
+make vm/install NIXNAME=living-room NIXADDR=<address>
 ```
 
-With `WIFI_SSID` set, the install asks for the password of that network and
-writes it to the new system, outside this repository and the Nix store. The
-desktop then joins the network on its first boot. It uses WPA3 when the
-installer is connected with WPA3, and WPA2 otherwise.
+The install copies the installer's Wi-Fi connection to the new system,
+outside this repository and the Nix store. The desktop then joins the same
+network on its first boot.
 
-`HDDEV` gets the system. All of `HOMEDEV` becomes `/home`, which holds the
-Steam library. All of `VMSDEV` holds the VM disks, mounted at
-`/var/lib/kvm-vms`.
-
-To keep a disk for now, leave `VMSDEV` out. The desktop boots without the VM
-disk, and `vm-create` and `vm-up` refuse to run. To add the disk later, run
-this on the desktop:
+The disk for the work VMs is not part of the layout. The desktop boots
+without it, and `vm-create` and `vm-up` refuse to run. To add it, run this
+on the desktop:
 
 ```
 sudo parted <disk> -- mklabel gpt
