@@ -124,22 +124,23 @@ Clone this repository on the desktop, and use `make switch` there.
 
 ### Create and run the work VMs
 
-On the desktop, in the clone of this repository:
+From a clone of this repository on another machine:
 
 ```
-vm-create living-room-ahacop
-vm-up living-room-ahacop
+make vm/create HOST=living-room-ahacop
+ssh ahacop@living-room.local vm-up living-room-ahacop
 ```
 
-`vm-create` builds a disk image from the VM's configuration and grows it to
-the size set in `kvmHost.vms`. `vm-up` and `vm-down` start and stop a VM,
+`make vm/create` evaluates the VM here and sends the derivation of its disk
+image to the desktop. `vm-create` builds the image there and grows it to the
+size set in `kvmHost.vms`. `vm-up` and `vm-down` start and stop a VM,
 `vm-status` lists them, and `vm-console` opens the serial console. No VM
 starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
 
 From the desktop, a new VM is reachable as `<name>.local`. Log in over SSH,
 change the password, and run `sudo tailscale up` to add the VM to the
-tailnet. Clone this repository in the VM. From then on, `make switch` inside
-the VM updates it, as in a VM on the Mac.
+tailnet. From then on, `make deploy HOST=living-room-ahacop` updates the
+VM while it runs. The same target with `HOST=living-room` updates the desktop.
 
 Other machines on the tailnet reach the VM by its name. In the Rex app on
 the Mac, add the host `ssh://ahacop@living-room-ahacop`.

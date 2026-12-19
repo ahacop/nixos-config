@@ -211,7 +211,11 @@
             ];
             text = ''
               ${checkName}
-              flake=''${2:-.}
+              source=''${2:-.}
+              case "$source" in
+                *.drv) installable="$source^*" ;;
+                *) installable="$source#nixosConfigurations.$name.config.system.build.kvmImage" ;;
+              esac
               if ! mountpoint -q ${stateDir}; then
                 echo "${stateDir} is not mounted. Set up the VM disk first." >&2
                 exit 1
@@ -224,7 +228,7 @@
                 echo "$dir/disk.raw exists. Delete it first to make a new disk." >&2
                 exit 1
               fi
-              image=$(nix build --no-link --print-out-paths "$flake#nixosConfigurations.$name.config.system.build.kvmImage")
+              image=$(nix build --no-link --print-out-paths "$installable")
               sudo install -d -m 700 "$dir"
               sudo cp --sparse=always "$image/nixos.img" "$dir/disk.raw"
               sudo chmod 600 "$dir/disk.raw"
