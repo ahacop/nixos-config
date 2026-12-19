@@ -29,6 +29,10 @@ in
 
       hardware.xpadneo.enable = true;
 
+      boot.extraModprobeConfig = ''
+        options hid_xpadneo disable_shift_mode=1
+      '';
+
       services.udev.packages = [
         (pkgs.writeTextDir "lib/udev/rules.d/72-xpadneo-disable-hidraw.rules" ''
           ACTION!="remove", DRIVERS=="xpadneo", SUBSYSTEM=="hidraw", MODE:="0000", TAG-="uaccess"
