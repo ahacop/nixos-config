@@ -10,6 +10,7 @@ in
       nixos.gaming
       nixos.kvm-host
       nixos.tailscale
+      inputs.disko.nixosModules.disko
     ];
 
     networking.hostName = "living-room";
@@ -34,31 +35,63 @@ in
       cpu.amd.updateMicrocode = true;
     };
 
-    fileSystems = {
-      "/" = {
-        device = "/dev/disk/by-label/nixos";
-        fsType = "ext4";
+    disko.devices.disk = {
+      system = {
+        type = "disk";
+        device = "/dev/disk/by-id/ata-CT240BX500SSD1_2105E4F101F9";
+        content = {
+          type = "gpt";
+          partitions = {
+            ESP = {
+              size = "1G";
+              type = "EF00";
+              content = {
+                type = "filesystem";
+                format = "vfat";
+                mountpoint = "/boot";
+                mountOptions = [
+                  "fmask=0022"
+                  "dmask=0022"
+                ];
+              };
+            };
+            swap = {
+              size = "8G";
+              content.type = "swap";
+            };
+            root = {
+              size = "100%";
+              content = {
+                type = "filesystem";
+                format = "ext4";
+                mountpoint = "/";
+              };
+            };
+          };
+        };
       };
 
-      "/boot" = {
-        device = "/dev/disk/by-label/boot";
-        fsType = "vfat";
-        options = [
-          "fmask=0022"
-          "dmask=0022"
-        ];
+      games = {
+        type = "disk";
+        device = "/dev/disk/by-id/nvme-Sabrent_Rocket_4.0_2TB_7FD407111BDA92229673";
+        content = {
+          type = "gpt";
+          partitions.home = {
+            size = "1000G";
+            content = {
+              type = "filesystem";
+              format = "ext4";
+              mountpoint = "/home";
+            };
+          };
+        };
       };
+    };
 
-      "/home" = {
-        device = "/dev/disk/by-label/home";
-        fsType = "ext4";
-      };
-
-      "/var/lib/kvm-vms" = {
-        device = "/dev/disk/by-label/vms";
-        fsType = "ext4";
-        options = [ "nofail" ];
-      };
+    fileSystems."/var/lib/kvm-vms" = {
+      device = "/dev/disk/by-label/vms";
+      fsType = "ext4";
+      options = [ "nofail" ];
     };
 
     kvmHost.vms = {

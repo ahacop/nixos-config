@@ -12,17 +12,6 @@ partition() {
   esac
 }
 
-whole_disk() {
-  local dev=$1 label=$2 dir=$3
-  parted "$dev" -- mklabel gpt
-  parted "$dev" -- mkpart primary 1MB 100%
-  sleep 1
-  mkfs.ext4 -F -L "$label" "$(partition "$dev" 1)"
-  sleep 1
-  mkdir -p "/mnt$dir"
-  mount "/dev/disk/by-label/$label" "/mnt$dir"
-}
-
 has_disko=$("${nix[@]}" eval "$flake#nixosConfigurations.$name.options" --apply 'o: o ? disko')
 
 if [ "$has_disko" = true ]; then
@@ -43,6 +32,4 @@ else
   mount /dev/disk/by-label/nixos /mnt
   mkdir -p /mnt/boot
   mount /dev/disk/by-label/boot /mnt/boot
-  if [ -n "${HOMEDEV:-}" ]; then whole_disk "$HOMEDEV" home /home; fi
-  if [ -n "${VMSDEV:-}" ]; then whole_disk "$VMSDEV" vms /var/lib/kvm-vms; fi
 fi

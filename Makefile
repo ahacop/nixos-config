@@ -3,10 +3,6 @@ NIXADDR ?= unset
 NIXPORT ?= 22
 NIXUSER ?= ahacop
 HDDEV ?= /dev/nvme0n1
-HOMEDEV ?=
-VMSDEV ?=
-WIFI_SSID ?=
-export WIFI_SSID
 
 # Get the path to this Makefile and directory
 MAKEFILE_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
@@ -448,17 +444,15 @@ secrets/restore: ## Restore local secrets.env from 1Password
 #
 # For a host with a disko layout, install-disks.sh erases and formats the
 # disks that the layout names, and ignores HDDEV. For any other host it
-# partitions HDDEV, and HOMEDEV and VMSDEV when they are set. HOMEDEV and
-# VMSDEV are the two data disks of the living-room host: all of HOMEDEV
-# becomes /home, and all of VMSDEV holds the VM disks.
+# partitions HDDEV.
 #
 # The installer sets GC_INITIAL_HEAP_SIZE=1M, so nixos-install gets
 # NIX_EVAL_ENV like the other targets. nixos-install keeps its temporary
 # files under /mnt, not in the installer's RAM.
 #
-# With WIFI_SSID set, it asks for the password of that Wi-Fi network and
-# writes a NetworkManager connection to the new system, outside the Nix
-# store, so the machine joins the network on its first boot.
+# It copies the Wi-Fi connections that NetworkManager saved on the installer
+# to the new system, outside the Nix store, so a machine on Wi-Fi joins the
+# same network on its first boot.
 #
 # It copies no private keys. Run vm/secrets after the reboot.
 vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS ISO
@@ -470,23 +464,16 @@ vm/install: ## Install a host (NIXNAME=<host>) on a new VM booted from the NixOS
 		--exclude='.git/' \
 		$(MAKEFILE_DIR)/ root@$(NIXADDR):/tmp/nix-config
 	ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) " \
-		HDDEV='$(HDDEV)' HOMEDEV='$(HOMEDEV)' VMSDEV='$(VMSDEV)' $(NIX_EVAL_ENV) \
+		HDDEV='$(HDDEV)' $(NIX_EVAL_ENV) \
 			bash /tmp/nix-config/scripts/install-disks.sh '$(NIXNAME)' \
 	"
-	@if [ -n "$$WIFI_SSID" ]; then \
-		read -r -s -p "Password for the Wi-Fi network $$WIFI_SSID: " psk; echo; \
-		printf '%s\n%s\n' "$$WIFI_SSID" "$$psk" | ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) ' \
-			set -e; umask 077; \
-			IFS= read -r ssid; IFS= read -r psk; \
-			dir=/mnt/etc/NetworkManager/system-connections; \
-			mkdir -p "$$dir"; \
-			km=wpa-psk; \
-			if wpa_cli status 2>/dev/null | grep -q "^key_mgmt=.*SAE"; then km=sae; fi; \
-			printf "[connection]\nid=%s\ntype=wifi\n\n[wifi]\nmode=infrastructure\nssid=%s\n\n[wifi-security]\nkey-mgmt=%s\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n" "$$ssid" "$$ssid" "$$km" "$$psk" > "$$dir/wifi.nmconnection"; \
-		'; \
-	fi
 	ssh $(SSH_OPTIONS) -p$(NIXPORT) root@$(NIXADDR) " \
-		cp -a /tmp/nix-config /mnt/nix-config && \
+		set -e; \
+		cp -a /tmp/nix-config /mnt/nix-config; \
+		if ls /etc/NetworkManager/system-connections/*.nmconnection >/dev/null 2>&1; then \
+			install -d -m 700 /mnt/etc/NetworkManager/system-connections; \
+			cp -p /etc/NetworkManager/system-connections/*.nmconnection /mnt/etc/NetworkManager/system-connections/; \
+		fi; \
 		$(NIX_EVAL_ENV) nixos-install --flake '/mnt/nix-config#$(NIXNAME)' --no-root-passwd \
 			--option extra-substituters '$(INSTALL_SUBSTITUTERS)' \
 			--option extra-trusted-public-keys '$(INSTALL_TRUSTED_KEYS)' \
