@@ -29,6 +29,10 @@ in
 
       hardware.xpadneo.enable = true;
 
+      services.udev.extraRules = ''
+        ACTION!="remove", DRIVERS=="xpadneo", SUBSYSTEM=="hidraw", MODE:="0000", TAG-="uaccess"
+      '';
+
       hardware.logitech.wireless = {
         enable = true;
         enableGraphical = true;
