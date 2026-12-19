@@ -5,6 +5,9 @@ in
 {
   flake.modules.nixos.gaming =
     { pkgs, ... }:
+    let
+      session = "${pkgs.systemd}/bin/systemd-cat --identifier=steam-gamescope steam-gamescope";
+    in
     {
       programs.steam = {
         enable = true;
@@ -54,10 +57,10 @@ in
         enable = true;
         settings = {
           initial_session = {
-            command = "steam-gamescope";
+            command = session;
             inherit user;
           };
-          default_session.command = "${pkgs.tuigreet}/bin/tuigreet --cmd steam-gamescope";
+          default_session.command = "${pkgs.tuigreet}/bin/tuigreet --cmd '${session}'";
         };
       };
     };
