@@ -14,6 +14,7 @@ while read -r _ dir; do
   Skyscraper -p "$platform" -i "$dir" -f esde \
     -g "$esde/gamelists/$system" -o "$esde/downloaded_media/$system" \
     -a "$ARTWORK" --flags unattend,nohints,nobrackets,videos,manuals,backcovers,fanarts,symlink || true
+  ln -sfn textures "$esde/downloaded_media/$system/physicalmedia"
 done < <(
   for dir in "$roms"/*; do
     [ -d "$dir" ] || continue
