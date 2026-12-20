@@ -10,6 +10,8 @@ in
       nixos.gaming
       nixos.boot-splash
       nixos.kvm-host
+      nixos.nas
+      nixos.ollama
       nixos.tailscale
       nixos.torrents
       inputs.disko.nixosModules.disko
