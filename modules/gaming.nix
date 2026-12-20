@@ -19,6 +19,7 @@ let
         gambatte
         genesis-plus-gx
         handy
+        mame
         mesen
         mgba
         mupen64plus
