@@ -16,6 +16,7 @@ in
 
     users.users.${user}.openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBV/HHQ0w3gMEOnwVvGUCnFJa8qlUCCAuLn26sNzRzk8 ahacop"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAJqmmcR+7zmoxchBvOrM+YBMG6nus5rX5ZFDHW09gIt ahacop-mac"
     ];
   };
 
