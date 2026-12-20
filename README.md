@@ -148,7 +148,9 @@ the Mac, add the host `ssh://ahacop@living-room-ahacop`.
 ## Setup (Pi-hole)
 
 `pihole` is a Raspberry Pi 4 (`aarch64-linux`) on Ethernet that runs Pi-hole.
-`modules/pihole.nix` holds the blocklists and the upstream DNS servers. The
+`modules/pihole.nix` holds the blocklists and the upstream DNS servers.
+Pi-hole sends its lookups through unbound on the Pi, which encrypts them with
+TLS on the way to Cloudflare and Quad9. The
 Pi-hole settings are read-only on the Pi, so change them in that file and
 deploy.
 
