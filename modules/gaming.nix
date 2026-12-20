@@ -8,8 +8,14 @@ let
     pkgs.retroarch.withCores (
       cores: with cores; [
         atari800
+        beetle-pce
         bluemsx
+        cap32
+        dosbox-pure
+        fbneo
+        flycast
         freeintv
+        fuse
         gambatte
         genesis-plus-gx
         handy
@@ -49,6 +55,7 @@ in
       environment.systemPackages = [
         pkgs.es-de
         pkgs.heroic
+        pkgs.mednafen
         (retroarchFor pkgs)
       ];
 
