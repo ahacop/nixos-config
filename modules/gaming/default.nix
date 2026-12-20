@@ -29,11 +29,13 @@ let
         mesen
         mgba
         mupen64plus
+        picodrive
         prosystem
         scummvm
         snes9x
         stella
         swanstation
+        vecx
         virtualjaguar
       ]
     );
