@@ -35,7 +35,14 @@ in
   flake.modules.nixos.gaming =
     { pkgs, ... }:
     let
-      session = "${pkgs.systemd}/bin/systemd-cat --identifier=steam-gamescope steam-gamescope";
+      addSteamShortcut = pkgs.writers.writePython3 "add-steam-shortcut" {
+        libraries = [ pkgs.python3Packages.vdf ];
+      } (builtins.readFile ./add-steam-shortcut.py);
+      steamSession = pkgs.writeShellScript "steam-session" ''
+        ${addSteamShortcut} || true
+        exec steam-gamescope
+      '';
+      session = "${pkgs.systemd}/bin/systemd-cat --identifier=steam-gamescope ${steamSession}";
     in
     {
       home-manager.sharedModules = [ homeManager.gaming ];
