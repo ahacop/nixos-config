@@ -7,6 +7,7 @@ in
   flake.modules.nixos.living-room = { pkgs, ... }: {
     imports = [
       nixos.common
+      nixos.audiobookshelf
       nixos.gaming
       nixos.boot-splash
       nixos.kvm-host
