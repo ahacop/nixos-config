@@ -45,11 +45,49 @@ in
   flake.modules.nixos.gaming =
     { pkgs, ... }:
     let
-      addSteamShortcut = pkgs.writers.writePython3 "add-steam-shortcut" {
+      launcherArt =
+        pkgs.runCommand "steam-launcher-art"
+          {
+            nativeBuildInputs = [ pkgs.imagemagick ];
+            esDe = "${pkgs.es-de}/share/icons/hicolor/scalable/apps/org.es_de.frontend.svg";
+            heroic = "${pkgs.heroic-unwrapped}/share/icons/hicolor/scalable/apps/com.heroicgameslauncher.hgl.svg";
+          }
+          ''
+            render() {
+              mkdir -p $out/$1
+              magick -background none -density 600 $2 -resize 512x512 $out/$1/logo.png
+              magick -size 600x900 gradient:'#1b2838-#0b0f14' \( $out/$1/logo.png -resize 360x360 \) -gravity center -composite $out/$1/cover.png
+              magick -size 920x430 gradient:'#1b2838-#0b0f14' \( $out/$1/logo.png -resize 300x300 \) -gravity center -composite $out/$1/wide.png
+              magick -size 1920x620 gradient:'#1b2838-#0b0f14' $out/$1/hero.png
+            }
+            render es-de $esDe
+            render heroic $heroic
+          '';
+      steamShortcuts = pkgs.writers.writePython3 "steam-shortcuts" {
         libraries = [ pkgs.python3Packages.vdf ];
-      } (builtins.readFile ./add-steam-shortcut.py);
+      } (builtins.readFile ./steam-shortcuts.py);
+      scrapeArtwork = pkgs.writeText "skyscraper-artwork.xml" ''
+        <?xml version="1.0" encoding="UTF-8"?>
+        <artwork>
+          <output type="cover" resource="cover"/>
+          <output type="screenshot" resource="screenshot"/>
+          <output type="marquee" resource="wheel"/>
+        </artwork>
+      '';
+      scrapeRoms = pkgs.writeShellApplication {
+        name = "scrape-roms";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.skyscraper
+        ];
+        text = ''
+          ARTWORK=${scrapeArtwork}
+        ''
+        + builtins.readFile ./scrape-roms.sh;
+      };
       steamSession = pkgs.writeShellScript "steam-session" ''
-        ${addSteamShortcut} || true
+        ${steamShortcuts} ${launcherArt} || true
         exec steam-gamescope
       '';
       session = "${pkgs.systemd}/bin/systemd-cat --identifier=steam-gamescope ${steamSession}";
@@ -75,7 +113,26 @@ in
         pkgs.heroic
         pkgs.mednafen
         (retroarchFor pkgs)
+        scrapeRoms
       ];
+
+      systemd.user.services.scrape-roms = {
+        unitConfig.ConditionPathIsDirectory = "%h/ROMs";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${scrapeRoms}/bin/scrape-roms";
+          Nice = 10;
+          TimeoutStartSec = "infinity";
+        };
+      };
+
+      systemd.user.timers.scrape-roms = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "04:00";
+          Persistent = true;
+        };
+      };
 
       hardware.graphics = {
         enable = true;
