@@ -120,10 +120,9 @@ in
       systemd.user.services.scrape-roms = {
         unitConfig.ConditionPathIsDirectory = "%h/ROMs";
         serviceConfig = {
-          Type = "oneshot";
+          Type = "exec";
           ExecStart = "${scrapeRoms}/bin/scrape-roms";
           Nice = 10;
-          TimeoutStartSec = "infinity";
         };
       };
 
