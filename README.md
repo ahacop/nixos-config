@@ -73,6 +73,10 @@ Each VM runs a Rex server and Tailscale. Run `sudo tailscale up` once in the
 VM to add it to the tailnet. In the Rex app on the Mac, add the host
 `ssh://ahacop@<hostname>`, for example `ssh://ahacop@client-vm`.
 
+`make deploy HOST=client-vm` updates another running VM on the Mac from this
+one. The target builds its own system. Both VMs must be on the same network,
+because the deploy reaches the target as `<hostname>.local`.
+
 ## Setup (living-room desktop)
 
 `living-room` is an AMD desktop (`x86_64-linux`). It boots into Steam and runs
