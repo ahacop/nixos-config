@@ -66,27 +66,6 @@ in
       steamShortcuts = pkgs.writers.writePython3 "steam-shortcuts" {
         libraries = [ pkgs.python3Packages.vdf ];
       } (builtins.readFile ./steam-shortcuts.py);
-      scrapeArtwork = pkgs.writeText "skyscraper-artwork.xml" ''
-        <?xml version="1.0" encoding="UTF-8"?>
-        <artwork>
-          <output type="cover" resource="cover"/>
-          <output type="screenshot" resource="screenshot"/>
-          <output type="marquee" resource="wheel"/>
-          <output type="texture" resource="texture"/>
-        </artwork>
-      '';
-      scrapeRoms = pkgs.writeShellApplication {
-        name = "scrape-roms";
-        runtimeInputs = [
-          pkgs.coreutils
-          pkgs.findutils
-          pkgs.skyscraper
-        ];
-        text = ''
-          ARTWORK=${scrapeArtwork}
-        ''
-        + builtins.readFile ./scrape-roms.sh;
-      };
       steamSession = pkgs.writeShellScript "steam-session" ''
         ${steamShortcuts} ${launcherArt} || true
         exec steam-gamescope
@@ -114,25 +93,7 @@ in
         pkgs.heroic
         pkgs.mednafen
         (retroarchFor pkgs)
-        scrapeRoms
       ];
-
-      systemd.user.services.scrape-roms = {
-        unitConfig.ConditionPathIsDirectory = "%h/ROMs";
-        serviceConfig = {
-          Type = "exec";
-          ExecStart = "${scrapeRoms}/bin/scrape-roms";
-          Nice = 10;
-        };
-      };
-
-      systemd.user.timers.scrape-roms = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = "04:00";
-          Persistent = true;
-        };
-      };
 
       hardware.graphics = {
         enable = true;
