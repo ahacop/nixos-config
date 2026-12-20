@@ -107,6 +107,9 @@ in
           ExecStopPost = "-${pkgs.iproute2}/bin/ip -n ${netns} link del ${iface}";
           Restart = "always";
           RestartSec = 30;
+          RestartSteps = 5;
+          RestartMaxDelaySec = 900;
+          RestartPreventExitStatus = 78;
         };
       };
 

@@ -26,7 +26,7 @@ echo "Address of the namespace: ${vpn:-none, the namespace has no network}"
 
 echo
 echo "Transmission:"
-ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info | grep -E 'Listenport' || echo "  no answer"
+ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info | grep -E 'Listen port' || echo "  no answer"
 ns transmission-remote "127.0.0.1:$RPC_PORT" --port-test || true
 
 echo
