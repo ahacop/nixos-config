@@ -43,6 +43,10 @@ in
       living-room-ahacop = node "x86_64-linux" "living-room-ahacop" jump;
       living-room-client = node "x86_64-linux" "living-room-client" jump;
       pihole = node "aarch64-linux" "pihole" [ ];
+      default = node "aarch64-linux" "default" [ ];
+      client-vm = node "aarch64-linux" "client-vm" [ ];
+      ahacop-utm = node "aarch64-linux" "ahacop-utm" [ ];
+      client-utm = node "aarch64-linux" "client-utm" [ ];
     };
   };
 }

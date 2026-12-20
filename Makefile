@@ -400,7 +400,7 @@ restart-shell: ## Restart the Noctalia shell (needed after adding a plugin)
 	    && echo "noctalia restarted" \
 	    || { echo "noctalia did not come back up" >&2; exit 1; }
 
-deploy: ## Build and activate a host on that host (HOST=living-room, or pihole)
+deploy: ## Build and activate a host on that host (HOST=living-room, pihole, client-vm, ...)
 	$(NIX_EVAL_ENV) nix run --inputs-from . nixpkgs#deploy-rs -- --skip-checks ".#$(HOST)"
 
 vm/create: ## Build the first disk of a living-room work VM on the desktop (HOST=living-room-ahacop)
