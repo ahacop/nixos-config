@@ -16,11 +16,7 @@
 
       systemd.services.audiobookshelf = {
         unitConfig.RequiresMountsFor = media;
-        serviceConfig.BindReadOnlyPaths = [
-          "${media}/Books/Audio\\x20Books:/audiobooks"
-          "${media}/Podcasts:/podcasts"
-          "${media}/Radio:/radio"
-        ];
+        serviceConfig.ReadOnlyPaths = [ media ];
       };
     };
 }
