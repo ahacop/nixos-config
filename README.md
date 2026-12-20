@@ -69,6 +69,10 @@ The password for `ahacop` is `password` until you change it.
 From here on, work inside the VM. Clone this repository there and use
 `make test` and `make switch`.
 
+Each VM runs a Rex server and Tailscale. Run `sudo tailscale up` once in the
+VM to add it to the tailnet. In the Rex app on the Mac, add the host
+`ssh://ahacop@<hostname>`, for example `ssh://ahacop@client-vm`.
+
 ## Setup (living-room desktop)
 
 `living-room` is an AMD desktop (`x86_64-linux`). It boots into Steam and runs
