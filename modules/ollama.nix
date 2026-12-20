@@ -16,7 +16,7 @@
       services.tailscale.serve = {
         enable = true;
         services.ollama.endpoints = {
-          "tcp:443" = "http://localhost:${toString port}";
+          "tcp:80" = "http://localhost:${toString port}";
           "tcp:${toString port}" = "tcp://localhost:${toString port}";
         };
       };
