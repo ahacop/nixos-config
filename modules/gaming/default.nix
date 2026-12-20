@@ -147,5 +147,6 @@ in
     {
       home.file.".config/retroarch/cores".source =
         "${retroarch}${(builtins.head retroarch.cores).libretroCore}";
+      home.file."ES-DE/custom_systems/es_systems.xml".source = ./es_systems.xml;
     };
 }
