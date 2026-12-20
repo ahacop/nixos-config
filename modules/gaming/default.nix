@@ -25,7 +25,7 @@ let
         genesis-plus-gx
         handy
         mame
-        mame2010
+        mame2016
         mesen
         mgba
         mupen64plus
