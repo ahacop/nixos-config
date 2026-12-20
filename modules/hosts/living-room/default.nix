@@ -11,6 +11,7 @@ in
       nixos.boot-splash
       nixos.kvm-host
       nixos.tailscale
+      nixos.torrents
       inputs.disko.nixosModules.disko
     ];
 
