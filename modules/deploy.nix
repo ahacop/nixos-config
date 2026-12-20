@@ -1,9 +1,12 @@
 { inputs, config, ... }:
 let
   inherit (config) user;
-  system = "x86_64-linux";
-  pkgs = import inputs.nixpkgs { inherit system; };
+
   deployLib =
+    system:
+    let
+      pkgs = import inputs.nixpkgs { inherit system; };
+    in
     (import inputs.nixpkgs {
       inherit system;
       overlays = [
@@ -22,12 +25,12 @@ let
     "${user}@living-room.local"
   ];
 
-  node = name: sshOpts: {
+  node = system: name: sshOpts: {
     hostname = "${name}.local";
     inherit sshOpts;
     profiles.system = {
       user = "root";
-      path = deployLib.activate.nixos config.flake.nixosConfigurations.${name};
+      path = (deployLib system).activate.nixos config.flake.nixosConfigurations.${name};
     };
   };
 in
@@ -36,9 +39,10 @@ in
     sshUser = user;
     remoteBuild = true;
     nodes = {
-      living-room = node "living-room" [ ];
-      living-room-ahacop = node "living-room-ahacop" jump;
-      living-room-client = node "living-room-client" jump;
+      living-room = node "x86_64-linux" "living-room" [ ];
+      living-room-ahacop = node "x86_64-linux" "living-room-ahacop" jump;
+      living-room-client = node "x86_64-linux" "living-room-client" jump;
+      pihole = node "aarch64-linux" "pihole" [ ];
     };
   };
 }

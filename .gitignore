@@ -2,3 +2,4 @@
 .DS_Store
 result
 devflakes/*/flake.lock
+result-pihole

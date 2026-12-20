@@ -145,6 +145,54 @@ VM while it runs. The same target with `HOST=living-room` updates the desktop.
 Other machines on the tailnet reach the VM by its name. In the Rex app on
 the Mac, add the host `ssh://ahacop@living-room-ahacop`.
 
+## Setup (Pi-hole)
+
+`pihole` is a Raspberry Pi 4 (`aarch64-linux`) on Ethernet that runs Pi-hole.
+`modules/pihole.nix` holds the blocklists and the upstream DNS servers. The
+Pi-hole settings are read-only on the Pi, so change them in that file and
+deploy.
+
+### Write the SD card
+
+The install erases the SD card. On a VM on the Mac, which is `aarch64-linux`:
+
+```
+make pi/image
+cp result-pihole/sd-image/*.img.zst /host/ahacop/Downloads/
+```
+
+On the Mac, write the image to the card. Find the card with `diskutil list`,
+and replace `diskN` with it:
+
+```
+diskutil unmountDisk /dev/diskN
+zstd -dc ~/Downloads/nixos-image-sd-card-*.img.zst | sudo dd of=/dev/rdiskN bs=4m
+```
+
+### First boot
+
+Put the card in the Pi and connect Ethernet and power. The first boot grows
+the root partition to the size of the card. Log in with
+`ssh ahacop@pihole.local` and the password `password`, and run:
+
+```
+passwd
+sudo tailscale up --accept-dns=false
+echo 'FTLCONF_webserver_api_password=<web password>' | sudo tee /etc/pihole-web.env
+sudo chmod 600 /etc/pihole-web.env
+sudo systemctl restart pihole-ftl
+```
+
+The web interface at `http://pihole.local/admin` has no password until that
+file exists.
+
+In the router, reserve the Pi's address for its MAC address, and set that
+address as the DNS server that DHCP hands out. For ad blocking away from
+home, open the DNS page of the Tailscale admin console, add the Pi's tailnet
+address as a global nameserver, and turn on "Override DNS servers".
+
+From then on, `make deploy HOST=pihole` updates the Pi while it runs.
+
 ## Dev Shells (devflakes)
 
 The `devflakes/` directory holds language-specific Nix dev shells that are also
