@@ -193,6 +193,41 @@ address as a global nameserver, and turn on "Override DNS servers".
 
 From then on, `make deploy HOST=pihole` updates the Pi while it runs.
 
+### When the Pi is off
+
+The FRITZ!Box hands out the Pi as the only DNS server, so name lookups stop
+for the whole network when the Pi is off. First unplug the Pi's power and plug
+it in again, and check that the lights on its Ethernet port are on. A Pi that
+boots serves DNS again after about a minute.
+
+To get one device online at once, set its DNS server by hand:
+
+- Mac: `networksetup -setdnsservers Wi-Fi 1.1.1.1`. Undo it with
+  `networksetup -setdnsservers Wi-Fi empty`.
+- iPhone or iPad: Settings > Wi-Fi > the (i) next to the network > Configure
+  DNS > Manual, and add `1.1.1.1`. Undo it with Automatic.
+
+A VM from this repository needs nothing. It uses `1.1.1.1` when the servers
+of the network do not answer.
+
+To get the whole network online:
+
+1. Open `http://192.168.178.1` and log in. The name `fritz.box` does not
+   resolve while DNS is down.
+2. Go to Home Network > Network > Network Settings > Change Advanced Network
+   Settings > IPv4.
+3. Set "Local DNS server" to `192.168.178.1` and click Apply.
+4. Press a button on the FRITZ!Box when its LEDs flash.
+5. Turn Wi-Fi off and on again on each device, so that it gets the new server.
+
+Devices still try the Pi's IPv6 address first, which delays some lookups. To
+stop that, click Reset next to "Local DNSv6 server" on the IPv6 tab.
+
+When the Pi is back, enter its addresses in both fields again. The FRITZ!Box
+lists them under Home Network > Network, in the details of `pihole`: the IPv4
+address, and the IPv6 address that starts with `fd` and is not marked
+temporary.
+
 ## Dev Shells (devflakes)
 
 The `devflakes/` directory holds language-specific Nix dev shells that are also
