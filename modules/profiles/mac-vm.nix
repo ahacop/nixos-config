@@ -11,6 +11,8 @@ in
       nixos.printing
       nixos.networking
       nixos.mac-host
+      nixos.rex
+      nixos.tailscale
     ];
 
     home-manager.sharedModules = [ homeManager.mac-vm ];
