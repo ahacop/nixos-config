@@ -4,7 +4,12 @@ let
 in
 {
   flake.modules.nixos.torrents =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       netns = "torrents";
       iface = "pia";
@@ -48,6 +53,7 @@ in
           gnugrep
           iproute2
           transmission_4
+          util-linux
           wireguard-tools
         ];
         text = scriptEnv + builtins.readFile ./status.sh;
@@ -149,11 +155,13 @@ in
         bindsTo = [ netnsUnit ];
         serviceConfig = {
           NetworkNamespacePath = "/run/netns/${netns}";
-          BindReadOnlyPaths = [ "${resolvConf}:/etc/resolv.conf:norbind" ];
-          InaccessiblePaths = [
-            "-/run/nscd"
-            "-/run/resolvconf"
+          BindPaths = lib.mkForce [
+            "${config.services.transmission.home}/.config/transmission-daemon"
+            "${torrentsDir}/complete"
+            "${torrentsDir}/incomplete"
+            "${torrentsDir}/watch"
           ];
+          BindReadOnlyPaths = [ "${resolvConf}:/etc/resolv.conf:norbind" ];
         };
       };
 

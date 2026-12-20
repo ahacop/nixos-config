@@ -25,11 +25,30 @@ echo "Address of the desktop:   $home"
 echo "Address of the namespace: ${vpn:-none, the namespace has no network}"
 
 echo
+pid=$(systemctl show --property MainPID --value transmission)
+inside() {
+  sudo nsenter --target "$pid" --mount --root "$@"
+}
+dns=$(inside "$(command -v cat)" /etc/resolv.conf 2>/dev/null | awk '$1 == "nameserver" { print $2 }' || true)
+nscd=no
+if inside "$(command -v test)" -e /run/nscd/socket; then
+  nscd=yes
+fi
+
+echo "DNS server of Transmission: ${dns:-none}"
+echo "Transmission can reach nscd: $nscd"
+
+echo
 echo "Transmission:"
 ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info | grep -E 'Listen port' || echo "  no answer"
 ns transmission-remote "127.0.0.1:$RPC_PORT" --port-test || true
 
 echo
+if [[ $nscd == yes || $dns == 127.* ]]; then
+  echo "RESULT: LEAK. Transmission can look up names outside the VPN."
+  exit 1
+fi
+
 if [[ -z $vpn ]]; then
   echo "RESULT: the namespace has no network, so torrents are stopped."
 elif [[ ${vpn%% *} == "${home%% *}" ]]; then
