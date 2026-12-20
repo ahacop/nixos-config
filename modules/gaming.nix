@@ -1,6 +1,21 @@
 { config, ... }:
 let
   inherit (config) user;
+  inherit (config.flake.modules) homeManager;
+
+  retroarchFor =
+    pkgs:
+    pkgs.retroarch.withCores (
+      cores: with cores; [
+        gambatte
+        genesis-plus-gx
+        mesen
+        mgba
+        mupen64plus
+        snes9x
+        swanstation
+      ]
+    );
 in
 {
   flake.modules.nixos.gaming =
@@ -9,6 +24,8 @@ in
       session = "${pkgs.systemd}/bin/systemd-cat --identifier=steam-gamescope steam-gamescope";
     in
     {
+      home-manager.sharedModules = [ homeManager.gaming ];
+
       programs.steam = {
         enable = true;
         gamescopeSession = {
@@ -22,7 +39,11 @@ in
 
       programs.gamemode.enable = true;
 
-      environment.systemPackages = [ pkgs.heroic ];
+      environment.systemPackages = [
+        pkgs.es-de
+        pkgs.heroic
+        (retroarchFor pkgs)
+      ];
 
       hardware.graphics = {
         enable = true;
@@ -63,5 +84,15 @@ in
           default_session.command = "${pkgs.tuigreet}/bin/tuigreet --cmd '${session}'";
         };
       };
+    };
+
+  flake.modules.homeManager.gaming =
+    { pkgs, ... }:
+    let
+      retroarch = retroarchFor pkgs;
+    in
+    {
+      home.file.".config/retroarch/cores".source =
+        "${retroarch}${(builtins.head retroarch.cores).libretroCore}";
     };
 }
