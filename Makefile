@@ -82,7 +82,7 @@ LLM_AGENTS_SYSTEM := aarch64-linux
 .DEFAULT_GOAL := help
 
 # Phony targets
-.PHONY: deploy vm/create
+.PHONY: deploy vm/create pi/image
 .PHONY: help clean optimize check-versions upgrade-agents upgrade-all reload-shell restart-shell switch test vm/install vm/secrets vm/copy vm/switch
 .PHONY: disk-status gc-roots docker-volumes stale-results stale-direnvs stale-targets bloated-direnvs clean-results clean-direnvs clean-targets clean-direnv-profiles clean-caches clean-stores clean-docker-layers clean-all
 .PHONY: secrets/backup secrets/restore
@@ -400,13 +400,17 @@ restart-shell: ## Restart the Noctalia shell (needed after adding a plugin)
 	    && echo "noctalia restarted" \
 	    || { echo "noctalia did not come back up" >&2; exit 1; }
 
-deploy: ## Build and activate a living-room host on that host (HOST=living-room)
+deploy: ## Build and activate a host on that host (HOST=living-room, or pihole)
 	$(NIX_EVAL_ENV) nix run --inputs-from . nixpkgs#deploy-rs -- --skip-checks ".#$(HOST)"
 
 vm/create: ## Build the first disk of a living-room work VM on the desktop (HOST=living-room-ahacop)
 	drv=$$($(NIX_EVAL_ENV) nix eval --raw ".#nixosConfigurations.$(HOST).config.system.build.kvmImage.drvPath") && \
 	nix copy --derivation --to "ssh-ng://$(NIXUSER)@living-room.local" "$$drv" && \
 	ssh -t "$(NIXUSER)@living-room.local" vm-create "$(HOST)" "$$drv"
+
+pi/image: ## Build the SD card image of the Pi-hole (on an aarch64-linux machine)
+	$(NIX_EVAL_ENV) nix build ".#nixosConfigurations.pihole.config.system.build.sdImage" --out-link result-pihole
+	@ls result-pihole/sd-image/*.img.zst
 
 switch: ## Apply configuration changes (rebuilds and switches)
 	sudo env $(NIX_EVAL_ENV) nixos-rebuild switch --flake ".#${NIXNAME}"
