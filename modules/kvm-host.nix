@@ -95,10 +95,18 @@
             "interface-name:br0"
             "interface-name:vmtap*"
           ];
-          firewall.interfaces.br0.allowedUDPPorts = [ 67 ];
+          firewall.interfaces.br0 = {
+            allowedUDPPorts = [
+              53
+              67
+            ];
+            allowedTCPPorts = [ 53 ];
+          };
         };
 
         boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+
+        services.resolved.settings.Resolve.DNSStubListenerExtra = "10.0.100.1";
 
         systemd.network = {
           wait-online.enable = false;
@@ -122,10 +130,7 @@
               dhcpServerConfig = {
                 PoolOffset = 100;
                 PoolSize = 100;
-                DNS = [
-                  "1.1.1.1"
-                  "8.8.8.8"
-                ];
+                DNS = [ "10.0.100.1" ];
               };
             };
           };
