@@ -14,6 +14,11 @@
 
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ port ];
 
+      services.tailscale.serve = {
+        enable = true;
+        services.audiobookshelf.endpoints."tcp:80" = "http://localhost:${toString port}";
+      };
+
       systemd.services.audiobookshelf = {
         unitConfig.RequiresMountsFor = media;
         serviceConfig.ReadOnlyPaths = [ media ];
