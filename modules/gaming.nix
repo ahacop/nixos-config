@@ -7,12 +7,19 @@ let
     pkgs:
     pkgs.retroarch.withCores (
       cores: with cores; [
+        atari800
+        bluemsx
+        freeintv
         gambatte
         genesis-plus-gx
+        handy
         mesen
         mgba
         mupen64plus
+        prosystem
+        scummvm
         snes9x
+        stella
         swanstation
       ]
     );
