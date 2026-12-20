@@ -8,7 +8,11 @@ let
     pkgs.retroarch.withCores (
       cores: with cores; [
         atari800
+        beetle-ngp
         beetle-pce
+        beetle-supergrafx
+        beetle-vb
+        beetle-wswan
         bluemsx
         cap32
         dosbox-pure
@@ -30,6 +34,7 @@ let
         snes9x
         stella
         swanstation
+        virtualjaguar
       ]
     );
 in
