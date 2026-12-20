@@ -77,6 +77,21 @@ VM to add it to the tailnet. In the Rex app on the Mac, add the host
 one. The target builds its own system. Both VMs must be on the same network,
 because the deploy reaches the target as `<hostname>.local`.
 
+To upgrade every machine, run these in one VM on the Mac:
+
+```
+make upgrade-all
+make test
+make switch
+git push
+make deploy-all
+```
+
+`make deploy-all` deploys to every host in `DEPLOY_HOSTS` except the VM it
+runs in, and stops at the first deploy that fails. It deploys `pihole` last
+and then checks that the Pi-hole answers DNS. Each host must be on. To leave
+one out, name the rest: `make deploy-all DEPLOY_HOSTS="living-room pihole"`.
+
 ## Setup (living-room desktop)
 
 `living-room` is an AMD desktop (`x86_64-linux`). It boots into Steam and runs

@@ -3,6 +3,7 @@ NIXADDR ?= unset
 NIXPORT ?= 22
 NIXUSER ?= ahacop
 HOST ?= living-room
+DEPLOY_HOSTS ?= default client-vm living-room living-room-ahacop living-room-client pihole
 HDDEV ?= /dev/nvme0n1
 
 # Get the path to this Makefile and directory
@@ -82,7 +83,7 @@ LLM_AGENTS_SYSTEM := aarch64-linux
 .DEFAULT_GOAL := help
 
 # Phony targets
-.PHONY: deploy vm/create pi/image
+.PHONY: deploy deploy-all pihole/check vm/create pi/image
 .PHONY: help clean optimize check-versions upgrade-agents upgrade-all reload-shell restart-shell switch test vm/install vm/secrets vm/copy vm/switch
 .PHONY: disk-status gc-roots docker-volumes stale-results stale-direnvs stale-targets bloated-direnvs clean-results clean-direnvs clean-targets clean-direnv-profiles clean-caches clean-stores clean-docker-layers clean-all
 .PHONY: secrets/backup secrets/restore
@@ -402,6 +403,22 @@ restart-shell: ## Restart the Noctalia shell (needed after adding a plugin)
 
 deploy: ## Build and activate a host on that host (HOST=living-room, pihole, client-vm, ...)
 	$(NIX_EVAL_ENV) nix run --inputs-from . nixpkgs#deploy-rs -- --skip-checks ".#$(HOST)"
+
+deploy-all: ## Deploy every host in DEPLOY_HOSTS except this one, in order, then check the Pi-hole's DNS
+	@set -e; for host in $(filter-out $(NIXNAME),$(DEPLOY_HOSTS)); do \
+	  echo "== $$host"; \
+	  $(MAKE) --no-print-directory deploy HOST=$$host; \
+	done
+	$(if $(filter pihole,$(DEPLOY_HOSTS)),@$(MAKE) --no-print-directory pihole/check)
+
+pihole/check: ## Check that the Pi-hole answers DNS
+	@addr=$$(getent ahostsv4 pihole.local | awk 'NR==1 {print $$1}'); \
+	[ -n "$$addr" ] || { echo "pihole.local does not resolve." >&2; exit 1; }; \
+	if [ -n "$$(dig +short +time=3 +tries=2 @$$addr example.com)" ]; then \
+	  echo "The Pi-hole at $$addr answers DNS."; \
+	else \
+	  echo "The Pi-hole at $$addr does not answer DNS. See 'When the Pi is off' in README.md." >&2; exit 1; \
+	fi
 
 vm/create: ## Build the first disk of a living-room work VM on the desktop (HOST=living-room-ahacop)
 	drv=$$($(NIX_EVAL_ENV) nix eval --raw ".#nixosConfigurations.$(HOST).config.system.build.kvmImage.drvPath") && \
