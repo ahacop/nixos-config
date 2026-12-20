@@ -183,7 +183,7 @@ sudo chmod 600 /etc/pihole-web.env
 sudo systemctl restart pihole-ftl
 ```
 
-The web interface at `http://pihole.local/admin` has no password until that
+The web interface at `http://pihole.local/` has no password until that
 file exists.
 
 In the router, reserve the Pi's address for its MAC address, and set that
