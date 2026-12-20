@@ -13,13 +13,26 @@ remove_interface() {
 
 remove_interface
 
-token=$(
-  api --location --request POST \
-    --form "username=<"<(printf '%s' "$PIA_USER") \
-    --form "password=<"<(printf '%s' "$PIA_PASS") \
-    "https://www.privateinternetaccess.com/api/client/v2/token" |
-    jq -er .token
+login=$(
+  curl --silent --show-error --max-time 10 --location --request POST \
+    --form-string "username=$PIA_USER" \
+    --form-string "password=$PIA_PASS" \
+    --write-out "\n%{http_code}" \
+    "https://www.privateinternetaccess.com/api/client/v2/token"
 )
+login_status=${login##*$'\n'}
+
+if [[ $login_status == 401 || $login_status == 403 ]]; then
+  echo "PIA refused the user name and password in the credentials file." >&2
+  exit 78
+fi
+
+if [[ $login_status != 200 ]]; then
+  echo "The PIA login answered with HTTP status $login_status." >&2
+  exit 1
+fi
+
+token=$(jq -er .token <<<"${login%$'\n'*}")
 
 server_list=$(api "https://serverlist.piaservers.net/vpninfo/servers/v6")
 region=$(jq -ce --arg id "$PIA_REGION" '.regions[] | select(.id == $id)' <<<"${server_list%%$'\n'*}")
@@ -120,7 +133,7 @@ while true; do
     exit 1
   fi
 
-  current=$(ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info 2>/dev/null | awk '/Listenport:/ { print $2 }' || true)
+  current=$(ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info 2>/dev/null | awk '/Listen port:/ { print $3 }' || true)
   if [[ $current != "$port" ]]; then
     ns transmission-remote "127.0.0.1:$RPC_PORT" --port "$port" >/dev/null 2>&1 || true
   fi
