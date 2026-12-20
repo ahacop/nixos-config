@@ -17,6 +17,7 @@ let
         freeintv
         fuse
         gambatte
+        gearcoleco
         genesis-plus-gx
         handy
         mame
