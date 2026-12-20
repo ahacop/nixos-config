@@ -5,8 +5,9 @@ let
 
   retroarchFor =
     pkgs:
-    pkgs.retroarch.withCores (
-      cores: with cores; [
+    pkgs.retroarch-bare.wrapper {
+      settings.input_joypad_driver = "sdl2";
+      cores = with pkgs.libretro; [
         atari800
         beetle-ngp
         beetle-pce
@@ -37,8 +38,8 @@ let
         swanstation
         vecx
         virtualjaguar
-      ]
-    );
+      ];
+    };
 in
 {
   flake.modules.nixos.gaming =
@@ -89,6 +90,10 @@ in
       };
 
       hardware.xpadneo.enable = true;
+
+      services.udev.extraRules = ''
+        SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ENV{ID_INPUT_JOYSTICK}=""
+      '';
 
       boot.extraModprobeConfig = ''
         options hid_xpadneo disable_shift_mode=1
