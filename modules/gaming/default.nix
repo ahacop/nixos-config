@@ -72,6 +72,7 @@ in
           <output type="cover" resource="cover"/>
           <output type="screenshot" resource="screenshot"/>
           <output type="marquee" resource="wheel"/>
+          <output type="texture" resource="texture"/>
         </artwork>
       '';
       scrapeRoms = pkgs.writeShellApplication {

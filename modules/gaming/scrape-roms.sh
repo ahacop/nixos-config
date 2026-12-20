@@ -10,10 +10,10 @@ while read -r _ dir; do
     *) platform=$system ;;
   esac
   Skyscraper -p "$platform" -i "$dir" -s screenscraper \
-    --flags unattend,nohints || true
+    --flags unattend,nohints,videos,manuals,backcovers,fanarts || true
   Skyscraper -p "$platform" -i "$dir" -f esde \
     -g "$esde/gamelists/$system" -o "$esde/downloaded_media/$system" \
-    -a "$ARTWORK" --flags unattend,nohints,nobrackets || true
+    -a "$ARTWORK" --flags unattend,nohints,nobrackets,videos,manuals,backcovers,fanarts,symlink || true
 done < <(
   for dir in "$roms"/*; do
     [ -d "$dir" ] || continue
