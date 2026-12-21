@@ -69,6 +69,11 @@ in
 
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ rpcPort ];
 
+      services.tailscale.serve = {
+        enable = true;
+        services.transmission.endpoints."tcp:80" = "http://localhost:${toString rpcPort}";
+      };
+
       systemd.tmpfiles.rules = [ "d ${torrentsDir} 0755 ${user} users -" ];
 
       systemd.services.torrents-netns = {
@@ -135,7 +140,7 @@ in
 
           rpc-bind-address = "127.0.0.1";
           rpc-port = rpcPort;
-          rpc-host-whitelist = "${config.networking.hostName},${config.networking.hostName}.*";
+          rpc-host-whitelist = "${config.networking.hostName},${config.networking.hostName}.*,transmission.*";
 
           peer-port-random-on-start = false;
           port-forwarding-enabled = false;
