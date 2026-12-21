@@ -13,7 +13,7 @@ in
       nixos.vmware-guest
     ];
 
-    # The Makefile builds the configuration with this host's name, so the
+    # `just switch` builds the configuration with this host's name, so the
     # hostname and the name of the nixosConfiguration must match.
     networking.hostName = "client-vm";
 

@@ -75,9 +75,9 @@
                 return
               fi
 
-              # Check if it's a make command and extract the target
-              if [[ "$cmd" =~ ^make[[:space:]]+([^[:space:]]+) ]]; then
-                tmux_rename_window "m:''${match[1]}"
+              # Check if it's a make or just command and extract the target
+              if [[ "$cmd" =~ ^(make|just)[[:space:]]+([^[:space:]]+) ]]; then
+                tmux_rename_window "''${match[1]:0:1}:''${match[2]}"
               elif [[ "$cmd" =~ ^claude ]]; then
                 tmux_rename_window "claude:''${PWD##*/}"
               elif [[ "$cmd" =~ ^nvim ]]; then

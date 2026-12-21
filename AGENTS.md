@@ -2,6 +2,10 @@
 
 This repo is a flake-based NixOS config for VMs on an Apple Silicon Mac (`aarch64-linux`), run under VMware Fusion or UTM, and for the `living-room` desktop (`x86_64-linux`) with its two work VMs, and for the `pihole` Raspberry Pi 4 (`aarch64-linux`). Each machine is a host with one system named after its hostname.
 
+## Commands
+
+The `justfile` holds the recipes that manage a running system: `just --list` shows them. The `Makefile` holds only `vm/install`, `vm/secrets`, `vm/copy`, `vm/switch` and `pi/image`, because they run on a machine that may not have `just`. Add a new command to the `justfile` unless it must run on such a machine.
+
 ## Checking a change
 
 The user builds and switches the system. Check a change by evaluating it, which builds nothing:
@@ -12,7 +16,7 @@ GC_INITIAL_HEAP_SIZE=4G nix eval .#nixosConfigurations.default.config.system.bui
 
 Evaluate every host the change can reach. The `x86_64-linux` hosts evaluate on a VM on the Mac, but they do not build there.
 
-Evaluation does not run `noctalia config validate` or `niri validate`. Only the build (`make test`) runs them, so tell the user when a change touches the Noctalia or niri config. Format Nix with `nix fmt`.
+Evaluation does not run `noctalia config validate` or `niri validate`. Only the build (`just test`) runs them, so tell the user when a change touches the Noctalia or niri config. Format Nix with `nix fmt`.
 
 Commit a change before the user switches to try it, even an experiment. The user does not switch from a dirty tree. If the change does not work, drop or revert the commit.
 
@@ -28,7 +32,7 @@ Commit a change before the user switches to try it, even an experiment. The user
   - Anything that depends on the emulator, such as the network interface name, goes in its guest feature.
   - `living-room` imports common, `audiobookshelf`, `gaming`, `boot-splash`, `kvm-host`, `nas`, `ollama`, `open-webui`, `tailscale` and `torrents`, and no profile. It holds its own hardware settings and sets the size of each work VM in `kvmHost.vms`. `living-room-ahacop` and `living-room-client` import a profile, `kvm-guest`, `rex` and `tailscale`.
   - `pihole` is a Raspberry Pi 4 (`aarch64-linux`) that runs Pi-hole. It imports `core`, `ssh-server`, `raspberry-pi`, `pihole` and `tailscale`. It imports no profile, no common and no home-manager, and the login shell is bash. Its NixOS module is `nixos.pihole-host`, because `nixos.pihole` is the feature.
-  - Each feature is imported once along the way: the NixOS part if there is one, or else the home-manager part. The hostName must equal `<host>`, because the Makefile builds the system named after the hostname.
+  - Each feature is imported once along the way: the NixOS part if there is one, or else the home-manager part. The hostName must equal `<host>`, because `just switch` builds the system named after the hostname.
 - A setting every host gets goes in the base. A capability only some hosts want goes in its own feature, which only those hosts import. A setting for one host only goes in that host's module. Hosts only add: to keep something off one host, move it out of the base into a feature or a host module, and do not use `mkForce` or disable options.
 - A local evaluation reads only the files that git tracks. `make vm/install` and `make vm/copy` copy the tree without `.git`, so the VM build reads every file under `modules/`. Do not leave an untracked `.nix` file in `modules/`.
 - Each feature has one file or directory in `modules/` with its name: audio, audiobookshelf, boot-splash, cli-tools, containers, dictation, dictionary, ebook-collecting, ebook-production, ebook-reading, firefox, gaming, ghostty, git, guest, kvm-guest, kvm-host, llm-agents, mac-host, nas, networking, niri, nix-ld, nixvim, noctalia, notes, ollama, open-webui, pihole, printing, raspberry-pi, rex, ssh, tailscale, theme, tmux, torrents, usb-drives, utm-guest, vm-disk, vmware-guest, writing and zsh. A feature holds one concern: everything for a purpose, such as `cli-tools` for the everyday admin tools, not one file per app and not a grab-bag.
@@ -42,7 +46,7 @@ Commit a change before the user switches to try it, even an experiment. The user
 - `living-room` has its disko layout in its host module: the system on the 240 GB SSD, and `/home` on the first 1000 GB of the 2 TB NVMe disk. The 1 TB NVMe disk holds the disk images of the work VMs at `/var/lib/kvm-vms`, mounted with `nofail`. An install of `living-room` erases all three disks, the VM disk images included.
 - `boot-splash` shows one picture while the system boots. `living-room` names its picture with `requireFile`, by hash, so the picture is not in this repo. Add it to the store of the machine that builds: `nix-store --add-fixed sha256 living-room-splash.png`. A copy is in `~/Pictures` on the desktop.
 - No module gets `specialArgs`. A flake-parts module reads the flake inputs as `inputs` and the user name as `config.user`, from `modules/user.nix`. A NixOS or home-manager part uses them from the enclosing flake-parts module.
-- To add or remove an LLM CLI, edit `llmAgentNames` in `modules/llm-agents.nix`. The home-manager part in that file and `make check-versions` both read that list.
+- To add or remove an LLM CLI, edit `llmAgentNames` in `modules/llm-agents.nix`. The home-manager part in that file and `just check-versions` both read that list.
 - The global gitignore ignores `.envrc`. An `.envrc` in a `devflakes/` template needs `git add -f`.
 
 ## Desktop
@@ -53,7 +57,7 @@ The Mac home directory is mounted at `/host` over HGFS. Never run a search or gl
 
 ## History rewrites
 
-`make upgrade-all` replaces the `Update flake` and `Update agents` commits at the tip of the branch. A branch that is already pushed then needs `git push --force-with-lease`.
+`just upgrade-all` replaces the `Update flake` and `Update agents` commits at the tip of the branch. A branch that is already pushed then needs `git push --force-with-lease`.
 
 ## The living-room desktop
 
@@ -61,7 +65,7 @@ The Mac home directory is mounted at `/host` over HGFS. Never run a search or gl
 
 `torrents` runs Transmission in the network namespace `torrents`, which has two interfaces: `lo` and the WireGuard interface `pia`. Transmission has no network when `pia` is missing, so no firewall rule keeps its traffic off the home line. `torrents-netns.service` makes the namespace and turns IPv6 off in it. `torrents-vpn.service` runs `modules/torrents/pia-vpn.sh`, which follows the scripts in `pia-foss/manual-connections`: it logs in to Private Internet Access, registers a new WireGuard key with a server of the region in `PIA_REGION`, and moves `pia` into the namespace. Then it asks for a forwarded port, renews the port every 15 minutes and sets it as the peer port of Transmission. The script exits when a renewal fails or the last handshake is older than 180 seconds, and systemd starts it again after 30 seconds. The PIA user name and password are in `/etc/pia.env` on the desktop, outside this repo, as `PIA_USER` and `PIA_PASS`. The tunnel stays off until that file exists. Transmission reads its DNS server from `/etc/netns/torrents/resolv.conf`, which the script writes. The NixOS Transmission module binds the `/run` of the desktop into the service, and `torrents` replaces that list of binds with one that leaves `/run` out. With `/run` the service reaches the nscd socket, and nscd looks names up over the home line. A mount over one path in `/run` does not hold, because the mount is lost when nscd or systemd-resolved makes the path again. Transmission answers RPC only inside the namespace. `torrents-rpc.socket` listens on port 9091 of the desktop and passes connections into the namespace, and the firewall opens that port on `tailscale0` only. `torrents` also declares the Tailscale Service `svc:transmission`, which gives the web page the name `transmission.<tailnet>.ts.net` on port 80, without TLS. `rustmission` is the TUI. `torrents-status` prints the public address of the desktop and of the namespace and fails when they are equal. Downloads are in `~/Torrents`.
 
-`kvm-guest` defines `system.build.kvmImage`, the disk image that `vm-create` builds. `make vm/create` sends the derivation of that image to the desktop, so the desktop needs no clone of this repo. After that, `make deploy HOST=<host>` updates the desktop or a running work VM with deploy-rs, which builds on the target. The same target updates `pihole` and a running VM on the Mac, which deploy-rs reaches as `<host>.local`. In the VM where the clone is, `make switch` does the same without SSH. `make deploy-all` deploys to every host in `DEPLOY_HOSTS` except the one it runs on, with `pihole` last, and then runs `make pihole/check`. A work VM is reached through the desktop as an SSH jump host. `rex` runs the Rex server as a user service and turns on lingering for the user.
+`kvm-guest` defines `system.build.kvmImage`, the disk image that `vm-create` builds. `just vm-create` sends the derivation of that image to the desktop, so the desktop needs no clone of this repo. After that, `just deploy <host>` updates the desktop or a running work VM with deploy-rs, which builds on the target. The same recipe updates `pihole` and a running VM on the Mac, which deploy-rs reaches as `<host>.local`. In the VM where the clone is, `just switch` does the same without SSH. `just deploy-all` deploys to every host in `deploy_hosts` except the one it runs on, with `pihole` last, and then runs `just pihole-check`. A work VM is reached through the desktop as an SSH jump host. `rex` runs the Rex server as a user service and turns on lingering for the user.
 
 `nas` mounts the `Media` folder of the NAS `kiss-a-pug`, which runs Jellyfin, at `/mnt/media` over NFS 4.1. systemd mounts the folder at the first access and unmounts it after 10 minutes without use. NFS has no password: the NAS allows every address of the home network `192.168.178.0/24`, and that rule is in DSM, outside this repo. `ollama` runs the Ollama server with the ROCm package, so models run on the AMD GPU. Ollama listens on port 11434, and the firewall opens that port on `tailscale0` only. `ollama` also declares the Tailscale Service `svc:ollama`, which gives Ollama the name `ollama.<tailnet>.ts.net` on ports 80 and 11434, without TLS. A Tailscale Service needs three things outside this repo: the service defined in the Tailscale admin console, a tag on the machine that hosts it, and approval of that machine in the console.
 
