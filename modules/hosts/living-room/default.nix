@@ -13,6 +13,7 @@ in
       nixos.kvm-host
       nixos.nas
       nixos.ollama
+      nixos.open-webui
       nixos.tailscale
       nixos.torrents
       inputs.disko.nixosModules.disko
