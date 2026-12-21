@@ -3,3 +3,4 @@
 result
 devflakes/*/flake.lock
 result-pihole
+/THREAT-MODEL.md
