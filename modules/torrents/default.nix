@@ -148,7 +148,7 @@ in
           ratio-limit = 2;
           ratio-limit-enabled = true;
 
-          speed-limit-up = 3750;
+          speed-limit-up = 1000;
           speed-limit-up-enabled = true;
           alt-speed-up = 625;
           alt-speed-down = 6250;
