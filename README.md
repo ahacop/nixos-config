@@ -151,13 +151,14 @@ From a clone of this repository on another machine:
 
 ```
 make vm/create HOST=living-room-ahacop
-ssh ahacop@living-room.local vm-up living-room-ahacop
+make vm/up HOST=living-room-ahacop
 ```
 
 `make vm/create` evaluates the VM here and sends the derivation of its disk
 image to the desktop. `vm-create` builds the image there and grows it to the
-size set in `kvmHost.vms`. `vm-up` and `vm-down` start and stop a VM,
-`vm-status` lists them, and `vm-console` opens the serial console. No VM
+size set in `kvmHost.vms`. `make vm/up`, `make vm/down` and `make vm/status` run `vm-up`, `vm-down` and
+`vm-status` on the desktop over SSH: they start a VM, shut it down, and list
+the VMs. `vm-console` opens the serial console on the desktop. No VM
 starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
 
 From the desktop, a new VM is reachable as `<name>.local`. Log in over SSH,

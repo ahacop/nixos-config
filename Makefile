@@ -83,7 +83,7 @@ LLM_AGENTS_SYSTEM := aarch64-linux
 .DEFAULT_GOAL := help
 
 # Phony targets
-.PHONY: deploy deploy-all pihole/check vm/create pi/image
+.PHONY: deploy deploy-all pihole/check vm/create vm/up vm/down vm/status pi/image
 .PHONY: help clean optimize check-versions upgrade-agents upgrade-all reload-shell restart-shell switch test vm/install vm/secrets vm/copy vm/switch
 .PHONY: disk-status gc-roots docker-volumes stale-results stale-direnvs stale-targets bloated-direnvs clean-results clean-direnvs clean-targets clean-direnv-profiles clean-caches clean-stores clean-docker-layers clean-all
 .PHONY: secrets/backup secrets/restore
@@ -424,6 +424,15 @@ vm/create: ## Build the first disk of a living-room work VM on the desktop (HOST
 	drv=$$($(NIX_EVAL_ENV) nix eval --raw ".#nixosConfigurations.$(HOST).config.system.build.kvmImage.drvPath") && \
 	nix copy --derivation --to "ssh-ng://$(NIXUSER)@living-room.local" "$$drv" && \
 	ssh -t "$(NIXUSER)@living-room.local" vm-create "$(HOST)" "$$drv"
+
+vm/up: ## Start a living-room work VM on the desktop (HOST=living-room-ahacop)
+	ssh "$(NIXUSER)@living-room.local" vm-up "$(HOST)"
+
+vm/down: ## Shut down a living-room work VM on the desktop (HOST=living-room-ahacop)
+	ssh "$(NIXUSER)@living-room.local" vm-down "$(HOST)"
+
+vm/status: ## List the living-room work VMs and whether each runs
+	@ssh "$(NIXUSER)@living-room.local" vm-status
 
 pi/image: ## Build the SD card image of the Pi-hole (on an aarch64-linux machine)
 	$(NIX_EVAL_ENV) nix build ".#nixosConfigurations.pihole.config.system.build.sdImage" --out-link result-pihole
