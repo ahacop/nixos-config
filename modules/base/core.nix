@@ -38,7 +38,7 @@ in
           # rustc, clang and rust-docs for every program built from source, and
           # nothing here runs them. nix-direnv roots each dev shell on its own,
           # with the shell's toolchain in that root, so shells still survive
-          # `make clean`.
+          # `just clean`.
           keep-outputs = false;
           keep-derivations = true;
           substituters = [

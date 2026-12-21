@@ -22,7 +22,7 @@ in
       users.users.${user}.shell = pkgs.zsh;
 
       boot = {
-        # From the nixpkgs-kernel input in flake.nix, which `make pin-kernel` can fix
+        # From the nixpkgs-kernel input in flake.nix, which `just pin-kernel` can fix
         # to one nixpkgs rev.
         kernelPackages =
           inputs.nixpkgs-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_latest;

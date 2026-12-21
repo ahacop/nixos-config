@@ -6,8 +6,8 @@ This configuration targets VMware Fusion VMs on an Apple Silicon Mac
 - `default` — the personal VM.
 - `client-vm` — the VM for client work.
 
-A host's system is named after its hostname. Inside a VM the Makefile builds
-the system named after the VM's hostname; set `NIXNAME` to build another one.
+A host's system is named after its hostname. Inside a VM `just switch`
+builds the system named after the VM's hostname.
 
 Download the `aarch64` NixOS ISO from the
 [official NixOS download page](https://nixos.org/download.html#nixos-iso).
@@ -67,30 +67,31 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 The password for `ahacop` is `password` until you change it.
 
 From here on, work inside the VM. Clone this repository there and use
-`make test` and `make switch`.
+`just test` and `just switch`. The Makefile holds only the install targets, which run on a
+machine that may not have `just`. `just --list` shows the rest.
 
 Each VM runs a Rex server and Tailscale. Run `sudo tailscale up` once in the
 VM to add it to the tailnet. In the Rex app on the Mac, add the host
 `ssh://ahacop@<hostname>`, for example `ssh://ahacop@client-vm`.
 
-`make deploy HOST=client-vm` updates another running VM on the Mac from this
-one. The target builds its own system. Both VMs must be on the same network,
+`just deploy client-vm` updates another running VM on the Mac from this
+one. The VM that receives the deploy builds its own system. Both VMs must be on the same network,
 because the deploy reaches the target as `<hostname>.local`.
 
 To upgrade every machine, run these in one VM on the Mac:
 
 ```
-make upgrade-all
-make test
-make switch
+just upgrade-all
+just test
+just switch
 git push
-make deploy-all
+just deploy-all
 ```
 
-`make deploy-all` deploys to every host in `DEPLOY_HOSTS` except the VM it
+`just deploy-all` deploys to every host in `deploy_hosts` except the VM it
 runs in, and stops at the first deploy that fails. It deploys `pihole` last
 and then checks that the Pi-hole answers DNS. Each host must be on. To leave
-one out, name the rest: `make deploy-all DEPLOY_HOSTS="living-room pihole"`.
+one out, name the rest: `just deploy-all living-room pihole`.
 
 ## Setup (living-room desktop)
 
@@ -143,28 +144,28 @@ sudo tailscale up
 If the desktop does not join the network, press Ctrl+Alt+F2 at the desktop,
 log in, and run `nmcli --ask device wifi connect "<network name>"`.
 
-Clone this repository on the desktop, and use `make switch` there.
+Clone this repository on the desktop, and use `just switch` there.
 
 ### Create and run the work VMs
 
 From a clone of this repository on another machine:
 
 ```
-make vm/create HOST=living-room-ahacop
-make vm/up HOST=living-room-ahacop
+just vm-create living-room-ahacop
+just vm-up living-room-ahacop
 ```
 
-`make vm/create` evaluates the VM here and sends the derivation of its disk
+`just vm-create` evaluates the VM here and sends the derivation of its disk
 image to the desktop. `vm-create` builds the image there and grows it to the
-size set in `kvmHost.vms`. `make vm/up`, `make vm/down` and `make vm/status` run `vm-up`, `vm-down` and
-`vm-status` on the desktop over SSH: they start a VM, shut it down, and list
-the VMs. `vm-console` opens the serial console on the desktop. No VM
-starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
+size set in `kvmHost.vms`. `just vm-up`, `just vm-down` and `just vm-status`
+run `vm-up`, `vm-down` and `vm-status` on the desktop over SSH: they start a
+VM, shut it down, and list the VMs. `vm-console` opens the serial console on
+the desktop. No VM starts at boot. `vm-down` shuts the VM down, which ends its Rex sessions.
 
 From the desktop, a new VM is reachable as `<name>.local`. Log in over SSH,
 change the password, and run `sudo tailscale up` to add the VM to the
-tailnet. From then on, `make deploy HOST=living-room-ahacop` updates the
-VM while it runs. The same target with `HOST=living-room` updates the desktop.
+tailnet. From then on, `just deploy living-room-ahacop` updates the
+VM while it runs. `just deploy living-room` updates the desktop.
 
 Other machines on the tailnet reach the VM by its name. In the Rex app on
 the Mac, add the host `ssh://ahacop@living-room-ahacop`.
@@ -217,7 +218,7 @@ address as the DNS server that DHCP hands out. For ad blocking away from
 home, open the DNS page of the Tailscale admin console, add the Pi's tailnet
 address as a global nameserver, and turn on "Override DNS servers".
 
-From then on, `make deploy HOST=pihole` updates the Pi while it runs.
+From then on, `just deploy pihole` updates the Pi while it runs.
 
 ### When the Pi is off
 
@@ -321,16 +322,16 @@ nix develop ~/nixos-config/devflakes/ruby
 
 Machine-local secrets that shouldn't live in the Nix store or in git (a
 `~/.config/secrets.env` file by default) are archived to a 1Password document
-and pulled back down with two Make targets:
+and pulled back down with two just recipes:
 
 ```
-make secrets/backup    # secrets.env  -> 1Password document
-make secrets/restore   # 1Password document -> secrets.env (chmod 600)
+just secrets-backup    # secrets.env  -> 1Password document
+just secrets-restore   # 1Password document -> secrets.env (chmod 600)
 ```
 
 Both require the [1Password CLI](https://developer.1password.com/docs/cli/)
 (`op`), which ships in this configuration. They target a `op` account by its
-local shorthand (`OP_ACCOUNT`, default `personal`). One-time setup, per
+local shorthand (`op_account`, default `personal`). One-time setup, per
 machine, before the first backup:
 
 ```
@@ -339,17 +340,17 @@ eval $(op signin --account personal)
 ```
 
 Sign-in stores a session token in your shell environment, so run `op signin`
-and the `make` target in the same shell.
+and the `just` recipe in the same shell.
 
-The targets accept these overrides on the command line:
+The recipes read these variables, which you set before the recipe name:
 
-- `OP_ACCOUNT` — which signed-in `op` account to use (default `personal`).
-- `SECRETS_FILE` — path to the local file (default `~/.config/secrets.env`).
-- `OP_SECRETS_ITEM` — 1Password document title (default `vm-secrets.env`).
-- `OP_VAULT` — restrict to a specific vault (default: account's default vault).
+- `op_account` — which signed-in `op` account to use (default `personal`).
+- `secrets_file` — path to the local file (default `~/.config/secrets.env`).
+- `op_secrets_item` — 1Password document title (default `vm-secrets.env`).
+- `op_vault` — restrict to a specific vault (default: account's default vault).
 
 For example, to back up to the work account instead:
 
 ```
-make secrets/backup OP_ACCOUNT=work
+just op_account=work secrets-backup
 ```

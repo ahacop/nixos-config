@@ -11,7 +11,7 @@
       #
       # `settings` is an attrset rendered to TOML. `checkConfig` (on by default)
       # runs `noctalia config validate` over the result during the build, so a
-      # bad key or widget name fails `make test` rather than at login.
+      # bad key or widget name fails `just test` rather than at login.
       programs.noctalia = {
         enable = true;
         systemd.enable = false; # Started directly by niri spawn-at-startup

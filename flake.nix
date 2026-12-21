@@ -6,8 +6,8 @@
 
     # Supplies the kernel only. configuration.nix reads linuxPackages_latest
     # from this input. It follows nixpkgs, so the kernel is the newest one in
-    # nixos-unstable. `make pin-kernel` replaces the next line with a fixed
-    # nixpkgs rev, and `make unpin-kernel` puts this line back.
+    # nixos-unstable. `just pin-kernel` replaces the next line with a fixed
+    # nixpkgs rev, and `just unpin-kernel` puts this line back.
     nixpkgs-kernel.follows = "nixpkgs";
 
     flake-parts = {
