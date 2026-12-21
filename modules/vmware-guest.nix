@@ -30,6 +30,16 @@ in
         openGL43 = true;
       };
 
+      services.pipewire.wireplumber.extraConfig."51-vmware-audio"."monitor.alsa.rules" = [
+        {
+          matches = [ { "node.name" = "~alsa_output.*"; } ];
+          actions.update-props = {
+            "api.alsa.disable-tsched" = true;
+            "session.suspend-timeout-seconds" = 0;
+          };
+        }
+      ];
+
       environment.sessionVariables = {
         # Force Mesa to use the VMware SVGA driver for hardware acceleration
         LIBGL_ALWAYS_SOFTWARE = "0";
