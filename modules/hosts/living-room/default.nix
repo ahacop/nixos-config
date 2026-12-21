@@ -14,6 +14,7 @@ in
       nixos.nas
       nixos.ollama
       nixos.open-webui
+      nixos.rex
       nixos.tailscale
       nixos.torrents
       inputs.disko.nixosModules.disko
