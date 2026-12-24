@@ -25,18 +25,27 @@ echo "Address of the desktop:   $home"
 echo "Address of the namespace: ${vpn:-none, the namespace has no network}"
 
 echo
-pid=$(systemctl show --property MainPID --value transmission)
-inside() {
-  sudo nsenter --target "$pid" --mount --root "$@"
-}
-dns=$(inside "$(command -v cat)" /etc/resolv.conf 2>/dev/null | awk '$1 == "nameserver" { print $2 }' || true)
-nscd=no
-if inside "$(command -v test)" -e /run/nscd/socket; then
-  nscd=yes
-fi
-
-echo "DNS server of Transmission: ${dns:-none}"
-echo "Transmission can reach nscd: $nscd"
+leak=no
+for service in transmission prowlarr; do
+  pid=$(systemctl show --property MainPID --value "$service")
+  if [[ $pid == 0 ]]; then
+    echo "$service does not run."
+    continue
+  fi
+  inside() {
+    sudo nsenter --target "$pid" --mount --root "$@"
+  }
+  dns=$(inside "$(command -v cat)" /etc/resolv.conf 2>/dev/null | awk '$1 == "nameserver" { print $2 }' || true)
+  nscd=no
+  if inside "$(command -v test)" -e /run/nscd/socket; then
+    nscd=yes
+  fi
+  echo "DNS server of $service: ${dns:-none}"
+  echo "$service can reach nscd: $nscd"
+  if [[ $nscd == yes || $dns == 127.* ]]; then
+    leak=yes
+  fi
+done
 
 echo
 echo "Transmission:"
@@ -44,8 +53,8 @@ ns transmission-remote "127.0.0.1:$RPC_PORT" --session-info | grep -E 'Listen po
 ns transmission-remote "127.0.0.1:$RPC_PORT" --port-test || true
 
 echo
-if [[ $nscd == yes || $dns == 127.* ]]; then
-  echo "RESULT: LEAK. Transmission can look up names outside the VPN."
+if [[ $leak == yes ]]; then
+  echo "RESULT: LEAK. Transmission or Prowlarr can look up names outside the VPN."
   exit 1
 fi
 
