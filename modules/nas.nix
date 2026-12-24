@@ -8,7 +8,6 @@
         "noauto"
         "nofail"
         "x-systemd.automount"
-        "x-systemd.idle-timeout=600"
         "x-systemd.mount-timeout=15"
       ];
     };
