@@ -17,6 +17,7 @@
         enable = true;
         services.ollama.endpoints = {
           "tcp:80" = "http://localhost:${toString port}";
+          "tcp:443" = "tls-terminated-tcp://localhost:${toString port}";
           "tcp:${toString port}" = "tcp://localhost:${toString port}";
         };
       };
