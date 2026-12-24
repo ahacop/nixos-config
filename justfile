@@ -116,20 +116,27 @@ restart-shell:
 deploy host="living-room":
     {{ nix_eval_env }} nix run --inputs-from . nixpkgs#deploy-rs -- --skip-checks ".#{{ host }}"
 
-[doc("Deploy the named hosts, or every host in deploy_hosts, except this one, then check the Pi-hole's DNS")]
+[doc("Deploy the named hosts, or every host in deploy_hosts, except this one and any that SSH cannot reach")]
 [group("deploy")]
 deploy-all *hosts:
     #!/usr/bin/env bash
     set -e
     hosts="{{ if hosts == "" { deploy_hosts } else { hosts } }}"
+    ssh_opts=$(nix eval --json .#deploy.nodes --apply 'builtins.mapAttrs (_: node: node.sshOpts)')
+    skipped=""
     for host in $hosts; do
       [ "$host" = "{{ nixname }}" ] && continue
       echo "== $host"
+      opts=$(jq -r --arg host "$host" 'if has($host) then .[$host] | join(" ") else error("no deploy node named " + $host) end' <<< "$ssh_opts")
+      if ! timeout --foreground 20 ssh -n -o BatchMode=yes -o ConnectTimeout=5 $opts "{{ nixuser }}@$host.local" true; then
+        echo "SSH cannot reach $host. Skipping it."
+        skipped="$skipped $host"
+        continue
+      fi
       "{{ just_executable() }}" deploy "$host"
+      if [ "$host" = pihole ]; then "{{ just_executable() }}" pihole-check; fi
     done
-    case " $hosts " in
-      *" pihole "*) "{{ just_executable() }}" pihole-check ;;
-    esac
+    if [ -n "$skipped" ]; then echo "Skipped:$skipped"; fi
 
 [doc("Check that the Pi-hole answers DNS")]
 [group("deploy")]

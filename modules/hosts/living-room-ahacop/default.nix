@@ -7,6 +7,7 @@ in
   flake.modules.nixos.living-room-ahacop = {
     imports = [
       nixos.ahacop
+      nixos.auto-upgrade
       nixos.kvm-guest
       nixos.rex
       nixos.tailscale

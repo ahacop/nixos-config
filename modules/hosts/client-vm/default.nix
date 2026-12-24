@@ -10,6 +10,7 @@ in
     imports = [
       nixos.client
       nixos.mac-vm
+      nixos.auto-upgrade
       nixos.vmware-guest
     ];
 

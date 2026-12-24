@@ -8,6 +8,7 @@ in
     imports = [
       nixos.common
       nixos.audiobookshelf
+      nixos.auto-upgrade
       nixos.gaming
       nixos.boot-splash
       nixos.kvm-host
@@ -21,6 +22,8 @@ in
     ];
 
     networking.hostName = "living-room";
+
+    system.autoUpgrade.operation = "boot";
 
     nixpkgs.hostPlatform = "x86_64-linux";
 
