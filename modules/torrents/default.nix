@@ -14,6 +14,7 @@ in
       netns = "torrents";
       iface = "pia";
       rpcPort = 9091;
+      prowlarrPort = 9696;
       envFile = "/etc/pia.env";
       resolvConf = "/etc/netns/${netns}/resolv.conf";
       torrentsDir = "/home/${user}/Torrents";
@@ -58,6 +59,28 @@ in
         ];
         text = scriptEnv + builtins.readFile ./status.sh;
       };
+
+      mkProxySocket = port: {
+        wantedBy = [ "sockets.target" ];
+        listenStreams = [ (toString port) ];
+      };
+
+      mkProxyService = target: port: {
+        after = [
+          netnsUnit
+          target
+        ];
+        bindsTo = [ netnsUnit ];
+        serviceConfig = {
+          ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
+          NetworkNamespacePath = "/run/netns/${netns}";
+          DynamicUser = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          NoNewPrivileges = true;
+        };
+      };
     in
     {
       boot.kernelModules = [ "wireguard" ];
@@ -67,7 +90,10 @@ in
         status
       ];
 
-      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ rpcPort ];
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
+        rpcPort
+        prowlarrPort
+      ];
 
       services.tailscale.serve = {
         enable = true;
@@ -75,13 +101,20 @@ in
           "tcp:80" = "http://localhost:${toString rpcPort}";
           "tcp:443" = "tls-terminated-tcp://localhost:${toString rpcPort}";
         };
+        services.prowlarr.endpoints = {
+          "tcp:80" = "http://localhost:${toString prowlarrPort}";
+          "tcp:443" = "tls-terminated-tcp://localhost:${toString prowlarrPort}";
+        };
       };
 
       systemd.tmpfiles.rules = [ "d ${torrentsDir} 0755 ${user} users -" ];
 
       systemd.services.torrents-netns = {
         wantedBy = [ "multi-user.target" ];
-        before = [ "transmission.service" ];
+        before = [
+          "transmission.service"
+          "prowlarr.service"
+        ];
         path = [
           pkgs.iproute2
           pkgs.procps
@@ -173,26 +206,30 @@ in
         };
       };
 
-      systemd.sockets.torrents-rpc = {
-        wantedBy = [ "sockets.target" ];
-        listenStreams = [ (toString rpcPort) ];
-      };
-
-      systemd.services.torrents-rpc = {
-        after = [
-          netnsUnit
-          "transmission.service"
-        ];
-        bindsTo = [ netnsUnit ];
-        serviceConfig = {
-          ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString rpcPort}";
-          NetworkNamespacePath = "/run/netns/${netns}";
-          DynamicUser = true;
-          PrivateTmp = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          NoNewPrivileges = true;
+      services.prowlarr = {
+        enable = true;
+        settings.server = {
+          port = prowlarrPort;
+          bindaddress = "127.0.0.1";
         };
       };
+
+      systemd.services.prowlarr = {
+        after = [ netnsUnit ];
+        bindsTo = [ netnsUnit ];
+        serviceConfig = {
+          NetworkNamespacePath = "/run/netns/${netns}";
+          TemporaryFileSystem = "/run:ro";
+          BindReadOnlyPaths = [ "${resolvConf}:/run/systemd/resolve/stub-resolv.conf" ];
+        };
+      };
+
+      systemd.sockets = {
+        torrents-rpc = mkProxySocket rpcPort;
+        prowlarr-web = mkProxySocket prowlarrPort;
+      };
+
+      systemd.services.torrents-rpc = mkProxyService "transmission.service" rpcPort;
+      systemd.services.prowlarr-web = mkProxyService "prowlarr.service" prowlarrPort;
     };
 }
