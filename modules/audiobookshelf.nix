@@ -16,7 +16,10 @@
 
       services.tailscale.serve = {
         enable = true;
-        services.audiobookshelf.endpoints."tcp:80" = "http://localhost:${toString port}";
+        services.audiobookshelf.endpoints = {
+          "tcp:80" = "http://localhost:${toString port}";
+          "tcp:443" = "tls-terminated-tcp://localhost:${toString port}";
+        };
       };
 
       systemd.services.audiobookshelf = {

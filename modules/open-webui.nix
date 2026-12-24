@@ -26,7 +26,10 @@
 
       services.tailscale.serve = {
         enable = true;
-        services.open-webui.endpoints."tcp:80" = "http://localhost:${toString port}";
+        services.open-webui.endpoints = {
+          "tcp:80" = "http://localhost:${toString port}";
+          "tcp:443" = "tls-terminated-tcp://localhost:${toString port}";
+        };
       };
     };
 }

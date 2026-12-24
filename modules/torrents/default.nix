@@ -71,7 +71,10 @@ in
 
       services.tailscale.serve = {
         enable = true;
-        services.transmission.endpoints."tcp:80" = "http://localhost:${toString rpcPort}";
+        services.transmission.endpoints = {
+          "tcp:80" = "http://localhost:${toString rpcPort}";
+          "tcp:443" = "tls-terminated-tcp://localhost:${toString rpcPort}";
+        };
       };
 
       systemd.tmpfiles.rules = [ "d ${torrentsDir} 0755 ${user} users -" ];
