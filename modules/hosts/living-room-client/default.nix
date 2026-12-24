@@ -7,6 +7,7 @@ in
   flake.modules.nixos.living-room-client = {
     imports = [
       nixos.client
+      nixos.auto-upgrade
       nixos.kvm-guest
       nixos.rex
       nixos.tailscale

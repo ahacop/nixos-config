@@ -89,9 +89,18 @@ just deploy-all
 ```
 
 `just deploy-all` deploys to every host in `deploy_hosts` except the VM it
-runs in, and stops at the first deploy that fails. It deploys `pihole` last
-and then checks that the Pi-hole answers DNS. Each host must be on. To leave
-one out, name the rest: `just deploy-all living-room pihole`.
+runs in. It skips a host that SSH cannot reach and lists the skipped hosts at
+the end. It stops at the first deploy that fails. It deploys `pihole` last
+and then checks that the Pi-hole answers DNS. To leave a host out, name the
+rest: `just deploy-all living-room pihole`.
+
+`living-room`, `living-room-ahacop`, `living-room-client` and `client-vm` also
+update themselves. Each checks `main` on GitHub every hour, and soon after it
+boots if it was off, and builds the newest commit when there is a new one. The
+work VMs and `client-vm` switch to it at once. `living-room` starts it at the
+next reboot. A push to `main` is therefore a deploy to these hosts. On one of
+them, `journalctl -u nixos-upgrade` shows what happened, and
+`sudo systemctl start nixos-upgrade` checks now.
 
 ## Setup (living-room desktop)
 
