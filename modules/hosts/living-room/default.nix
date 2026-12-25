@@ -11,6 +11,7 @@ in
       nixos.auto-upgrade
       nixos.gaming
       nixos.boot-splash
+      nixos.hoeg
       nixos.kvm-host
       nixos.nas
       nixos.ollama
