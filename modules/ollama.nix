@@ -9,6 +9,10 @@
         enable = true;
         package = pkgs.ollama-rocm;
         host = "0.0.0.0";
+        environmentVariables = {
+          OLLAMA_CONTEXT_LENGTH = "65536";
+          OLLAMA_KEEP_ALIVE = "2h";
+        };
       };
 
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ port ];

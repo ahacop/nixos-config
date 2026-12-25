@@ -14,6 +14,12 @@
           ANONYMIZED_TELEMETRY = "False";
           DO_NOT_TRACK = "True";
           SCARF_NO_ANALYTICS = "True";
+          ENABLE_PERSISTENT_CONFIG = "False";
+          ENABLE_SIGNUP = "False";
+          ENABLE_TITLE_GENERATION = "False";
+          ENABLE_TAGS_GENERATION = "False";
+          ENABLE_FOLLOW_UP_GENERATION = "False";
+          DEFAULT_MODEL_PARAMS = builtins.toJSON { think = "low"; };
         };
       };
 
