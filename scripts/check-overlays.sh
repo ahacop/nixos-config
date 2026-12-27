@@ -5,7 +5,6 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 declare -A fixes=(
-  [audiobookshelf-overlay.nix]="d9cebdec6a04"
   [devenv-overlay.nix]="71f7d8940d87"
   [open-webui-overlay.nix]="6c26ad9b8 b87c95eec 80d12c59f"
   [solaar-overlay.nix]="d3af01b570dc"
