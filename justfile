@@ -214,6 +214,11 @@ upgrade-agents:
 upgrade-all:
     @{{ justfile_directory() }}/scripts/upgrade-all.sh
 
+[doc("Show which modules/*-overlay.nix files can be deleted because nixpkgs has the fix")]
+[group("updates")]
+check-overlays:
+    @{{ justfile_directory() }}/scripts/check-overlays.sh
+
 # pin-kernel and unpin-kernel rewrite the nixpkgs-kernel line in flake.nix,
 # relock that input and print the kernel version the config now builds. Run
 # just switch and reboot afterwards. rev is the nixpkgs rev to pin to; the

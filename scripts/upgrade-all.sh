@@ -75,3 +75,6 @@ fi
 
 echo
 git log --oneline -3
+
+echo
+scripts/check-overlays.sh || true

@@ -47,6 +47,7 @@ Commit a change before the user switches to try it, even an experiment. The user
 - `boot-splash` shows one picture while the system boots. `living-room` names its picture with `requireFile`, by hash, so the picture is not in this repo. Add it to the store of the machine that builds: `nix-store --add-fixed sha256 living-room-splash.png`. The system depends on the picture through `system.extraDependencies`, so the garbage collector keeps it after the first build. A copy is in `~/Pictures` on the desktop.
 - No module gets `specialArgs`. A flake-parts module reads the flake inputs as `inputs` and the user name as `config.user`, from `modules/user.nix`. A NixOS or home-manager part uses them from the enclosing flake-parts module.
 - To add or remove an LLM CLI, edit `llmAgentNames` in `modules/llm-agents.nix`. The home-manager part in that file and `just check-versions` both read that list.
+- A file `modules/<name>-overlay.nix` holds a fix that nixpkgs has and `nixos-unstable` does not have yet. When you add one, list the nixpkgs commits of the fix in `scripts/check-overlays.sh`. `just check-overlays` compares those commits with the nixpkgs commit in `flake.lock` and says which files to delete. `just upgrade-all` runs it at the end.
 - The global gitignore ignores `.envrc`. An `.envrc` in a `devflakes/` template needs `git add -f`.
 
 ## Desktop
