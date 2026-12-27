@@ -16,7 +16,7 @@ let
       evdev
       pyperclip
       pyudev
-      pulsectl
+      (pulsectl.overridePythonAttrs { doCheck = false; })
       rich
       jsonschema
       dbus-python
