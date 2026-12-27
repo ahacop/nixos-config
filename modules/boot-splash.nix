@@ -37,6 +37,8 @@
       config = {
         stylix.targets.plymouth.enable = false;
 
+        system.extraDependencies = [ config.bootSplash.image ];
+
         boot = {
           plymouth = {
             enable = true;
