@@ -51,15 +51,15 @@
       };
 
       systemd.user = {
-        services.cargo-sweep = {
-          Unit.Description = "Remove Rust build output unused for 14 days under ~/code";
+        services.cargo-clean-all = {
+          Unit.Description = "Remove Rust target directories unused for 14 days under ~/code";
           Service = {
             Type = "oneshot";
-            ExecStart = "${pkgs.cargo-sweep}/bin/cargo-sweep sweep --recursive --time 14 %h/code";
+            ExecStart = "${pkgs.cargo-clean-all}/bin/cargo-clean-all --yes --keep-days 14 %h/code";
           };
         };
-        timers.cargo-sweep = {
-          Unit.Description = "Weekly cargo-sweep of ~/code";
+        timers.cargo-clean-all = {
+          Unit.Description = "Weekly cargo-clean-all of ~/code";
           Timer = {
             OnCalendar = "weekly";
             Persistent = true;
@@ -75,7 +75,7 @@
       home = {
         packages = with pkgs; [
           inputs.erwindb.packages.${pkgs.stdenv.hostPlatform.system}.default
-          cargo-sweep
+          cargo-clean-all
         ];
         sessionVariables = {
           PAGER = "less";
