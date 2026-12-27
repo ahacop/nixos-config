@@ -45,7 +45,10 @@ in
       "sd_mod"
     ];
 
-    networking.networkmanager.enable = true;
+    networking.networkmanager = {
+      enable = true;
+      unmanaged = [ "type:wifi" ];
+    };
 
     users.users.${user}.extraGroups = [ "networkmanager" ];
 

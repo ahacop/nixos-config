@@ -111,8 +111,8 @@ two work VMs under QEMU/KVM:
 - `living-room-client` — the VM for client work.
 
 Each work VM is a headless NixOS system with a Rex server. It has its own
-disk and Nix store. The desktop uses Wi-Fi, so the VMs sit on a private
-network behind it, and other machines reach them over Tailscale.
+disk and Nix store. The VMs sit on a private network behind the desktop, and
+other machines reach them over Tailscale.
 
 ### Install the desktop
 
@@ -124,23 +124,16 @@ images of the work VMs at `/var/lib/kvm-vms`. Turn off Secure Boot in the firmwa
 for the work VMs.
 
 Boot the `x86_64` NixOS ISO from a USB stick and set the root password to
-"root", as for a VM. Connect the installer to Wi-Fi:
-
-```
-nmcli device wifi connect "<network name>" --ask
-```
+"root", as for a VM. Connect the desktop to the router with an Ethernet cable.
+The installed system does not use Wi-Fi.
 
 Run `ip -4 addr`. The address for `NIXADDR` is the number after `inet` on the
-Wi-Fi interface, whose name starts with `wl`, without the `/24`. From a clone
+Ethernet interface, whose name starts with `en`, without the `/24`. From a clone
 of this repository on another machine:
 
 ```
 make vm/install NIXNAME=living-room NIXADDR=<address>
 ```
-
-The install copies the installer's Wi-Fi connection to the new system,
-outside this repository and the Nix store. The desktop then joins the same
-network on its first boot.
 
 After the reboot, log in from the other machine with
 `ssh ahacop@living-room.local` and the password `password`, and run:
@@ -150,8 +143,8 @@ passwd
 sudo tailscale up
 ```
 
-If the desktop does not join the network, press Ctrl+Alt+F2 at the desktop,
-log in, and run `nmcli --ask device wifi connect "<network name>"`.
+If the desktop does not join the network, check the cable. Then press
+Ctrl+Alt+F2 at the desktop, log in, and run `nmcli device`.
 
 Clone this repository on the desktop, and use `just switch` there.
 
