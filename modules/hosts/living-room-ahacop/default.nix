@@ -16,6 +16,8 @@ in
 
     networking.hostName = "living-room-ahacop";
 
+    homeSync.partner = "default";
+
     system.stateVersion = "27.05";
 
     home-manager.users.${user}.home.stateVersion = "27.05";

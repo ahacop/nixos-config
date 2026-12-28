@@ -19,6 +19,8 @@ in
     # hostname and the name of the nixosConfiguration must match.
     networking.hostName = "default";
 
+    homeSync.partner = "living-room-ahacop";
+
     # The NixOS release this machine was first installed with. It sets the
     # defaults for stateful data such as database formats. Do not change it on
     # upgrades.
