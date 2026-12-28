@@ -10,6 +10,7 @@ in
     imports = [
       nixos.ahacop
       nixos.mac-vm
+      nixos.home-sync
       nixos.vmware-guest
       nixos.usb-drives
     ];

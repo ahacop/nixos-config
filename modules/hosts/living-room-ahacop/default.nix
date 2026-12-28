@@ -8,6 +8,7 @@ in
     imports = [
       nixos.ahacop
       nixos.auto-upgrade
+      nixos.home-sync
       nixos.kvm-guest
       nixos.rex
       nixos.tailscale

@@ -11,6 +11,7 @@ in
       nixos.client
       nixos.mac-vm
       nixos.auto-upgrade
+      nixos.home-sync
       nixos.vmware-guest
     ];
 
