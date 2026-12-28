@@ -76,7 +76,10 @@ VM to add it to the tailnet. In the Rex app on the Mac, add the host
 
 `just deploy client-vm` updates another running VM on the Mac from this
 one. The VM that receives the deploy builds its own system. Both VMs must be on the same network,
-because the deploy reaches the target as `<hostname>.local`.
+because the deploy reaches the target as `<hostname>.local`. The deploy reaches
+`living-room` and its work VMs by their tailnet names, so it works from any
+network. SSH must know the host key of a target: log in to it once with `ssh`
+before the first deploy.
 
 To upgrade every machine, run these in one VM on the Mac:
 

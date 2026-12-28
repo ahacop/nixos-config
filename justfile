@@ -1,7 +1,7 @@
 set shell := ["bash", "-c"]
 
 nixuser := "ahacop"
-desktop := nixuser + "@living-room.local"
+desktop := nixuser + "@living-room"
 deploy_hosts := "default client-vm living-room living-room-ahacop living-room-client pihole"
 
 # The name of the nixosConfiguration in the flake. Each host's configuration
@@ -122,13 +122,13 @@ deploy-all *hosts:
     #!/usr/bin/env bash
     set -e
     hosts="{{ if hosts == "" { deploy_hosts } else { hosts } }}"
-    ssh_opts=$(nix eval --json .#deploy.nodes --apply 'builtins.mapAttrs (_: node: node.sshOpts)')
+    addresses=$(nix eval --json .#deploy.nodes --apply 'builtins.mapAttrs (_: node: node.hostname)')
     skipped=""
     for host in $hosts; do
       [ "$host" = "{{ nixname }}" ] && continue
       echo "== $host"
-      opts=$(jq -r --arg host "$host" 'if has($host) then .[$host] | join(" ") else error("no deploy node named " + $host) end' <<< "$ssh_opts")
-      if ! timeout --foreground 20 ssh -n -o BatchMode=yes -o ConnectTimeout=5 $opts "{{ nixuser }}@$host.local" true; then
+      address=$(jq -r --arg host "$host" '.[$host] // error("no deploy node named " + $host)' <<< "$addresses")
+      if ! timeout --foreground 20 ssh -n -o BatchMode=yes -o ConnectTimeout=5 "{{ nixuser }}@$address" true; then
         echo "SSH cannot reach $host. Skipping it."
         skipped="$skipped $host"
         continue
