@@ -16,6 +16,8 @@ in
 
     networking.hostName = "living-room-client";
 
+    homeSync.partner = "client-vm";
+
     system.stateVersion = "27.05";
 
     home-manager.users.${user}.home.stateVersion = "27.05";
