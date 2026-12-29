@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # Lists or deletes the .direnv and Rust target/ directories of projects that
-# show no git activity for DAYS days. The justfile recipes stale-direnvs,
-# clean-direnvs, stale-targets and clean-targets call it, so a stale-* recipe
-# lists exactly what the matching clean-* recipe deletes.
+# show no git activity for DAYS days. scripts/clean-disk.sh calls it for the
+# steps stale-direnvs, direnvs, stale-targets and targets, so a stale-* step
+# lists exactly what the matching step deletes.
 #
 #   stale-dirs.sh list|clean direnv|target DAYS DIR...
 #

@@ -14,22 +14,7 @@ nixname := `hostname`
 # CPU time. 4 GB lets it run rarely. Peak memory rises to about 4 GB.
 nix_eval_env := "GC_INITIAL_HEAP_SIZE=4G"
 
-# Stale threshold in days for cleanup recipes
-stale_days := "30"
-
-# Directories to scan for stale items
-code_dirs := env("HOME") / "code"
-
-# Re-downloadable tool caches safe to nuke. Listed explicitly so adding a new
-# one is a deliberate review (don't add ~/.cache/mozilla without thinking).
-# disk-status reports these; clean-caches deletes them.
-safe_cache_dirs := "nix trivy ms-playwright puppeteer chrome-devtools-mcp pip deno bundix go-build .bun pnpm chromium informers"
-
-# Re-downloadable package stores outside ~/.cache, relative to $HOME. Same
-# rule as safe_cache_dirs: every entry is something a package manager fetches
-# again on the next install. disk-status reports these; clean-stores deletes
-# them.
-safe_store_dirs := ".local/share/pnpm/store .local/share/gem .npm/_cacache .npm/_npx .cargo/registry go/pkg/mod"
+clean_disk := justfile_directory() / "scripts/clean-disk.sh"
 
 # Machine-local secrets file (untracked, outside the Nix store) and the
 # 1Password document it is backed up to/restored from. op_vault is optional.
@@ -49,9 +34,6 @@ op_vault_flag := if op_vault == "" { "" } else { "--vault " + op_vault }
 llm_agents_repo := "numtide/llm-agents.nix"
 llm_agents_system := "aarch64-linux"
 
-# Docker is rootless, so its data root is in the user's home.
-docker_data := env("XDG_DATA_HOME", env("HOME") / ".local/share") / "docker"
-docker_df_format := 'table  {{.Type}}\t{{.Size}}\t{{.Reclaimable}}'
 docker_volumes_format := '{{range .Volumes}}{{.Size}}{{"\t"}}{{.Name}}{{println}}{{end}}'
 
 kernel_line := '^    nixpkgs-kernel\.\(follows\|url\) = .*'
@@ -78,20 +60,15 @@ switch:
 test:
     sudo env {{ nix_eval_env }} nixos-rebuild build --flake ".#{{ nixname }}"
 
-# docker prune --volumes only removes anonymous volumes. Named volumes
-# (compose databases and the like) survive; see docker-volumes.
 [doc("Clean old generations and garbage collect")]
 [group("configuration")]
 clean:
-    sudo nix-env -p /nix/var/nix/profiles/system --delete-generations old
-    nix-collect-garbage -d
-    sudo env {{ nix_eval_env }} nixos-rebuild boot --flake ".#{{ nixname }}"
-    -docker system prune -a --volumes -f
+    @{{ clean_disk }} generations
 
 [doc("Optimize nix store")]
 [group("configuration")]
 optimize:
-    nix-store --optimize
+    @{{ clean_disk }} optimize
 
 [doc("Reload the Noctalia shell config without restarting it")]
 [group("configuration")]
@@ -272,43 +249,7 @@ secrets-restore:
 [doc("Show disk usage overview (nix store, caches, docker)")]
 [group("disk")]
 disk-status:
-    #!/usr/bin/env bash
-    echo "=== Disk Usage Overview ==="
-    echo ""
-    echo "Filesystem:"
-    df -h / | tail -1 | awk '{printf "  Used: %s / %s (%s)\n", $3, $2, $5}'
-    echo ""
-    echo "Nix store:"
-    du -sh /nix/store 2>/dev/null | awk '{printf "  Size: %s\n", $1}'
-    echo "  GC roots: $(ls /nix/var/nix/gcroots/auto/ 2>/dev/null | wc -l)"
-    echo ""
-    echo "Caches:"
-    for name in {{ safe_cache_dirs }}; do
-      if [ -d "$HOME/.cache/$name" ]; then
-        size=$(du -sh "$HOME/.cache/$name" 2>/dev/null | cut -f1)
-        printf "  ~/.cache/%-22s %s\n" "$name" "$size"
-      fi
-    done
-    if [ -d "$HOME/.cache/mozilla" ]; then
-      size=$(du -sh "$HOME/.cache/mozilla" 2>/dev/null | cut -f1)
-      printf "  ~/.cache/%-22s %s (not cleaned by clean-caches)\n" "mozilla" "$size"
-    fi
-    echo ""
-    echo "Package stores:"
-    for rel in {{ safe_store_dirs }}; do
-      if [ -d "$HOME/$rel" ]; then
-        size=$(du -sh "$HOME/$rel" 2>/dev/null | cut -f1)
-        printf "  ~/%-28s %s\n" "$rel" "$size"
-      fi
-    done
-    echo ""
-    echo "Docker:"
-    if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-      docker system df --format '{{ docker_df_format }}' 2>/dev/null || echo "  (not running)"
-      echo "  Named volumes are not reclaimable by clean; see docker-volumes."
-    else
-      echo "  (not running)"
-    fi
+    @{{ clean_disk }} status
 
 [doc("List all GC roots with status")]
 [group("disk")]
@@ -351,153 +292,62 @@ docker-volumes:
       printf "  %-8s %s\n" "$size" "$name"
     done | sort -rh
 
-[doc("Find result symlinks older than stale_days")]
+[doc("Find result symlinks older than 30 days")]
 [group("disk")]
 stale-results:
-    #!/usr/bin/env bash
-    echo "=== Result symlinks older than {{ stale_days }} days ==="
-    echo ""
-    out=$(for dir in {{ code_dirs }} {{ justfile_directory() }}; do
-      [ -d "$dir" ] || continue
-      while IFS= read -r link; do
-        mdate=$(stat -c %y "$link" 2>/dev/null | cut -d' ' -f1)
-        printf "%s  %s\n" "$mdate" "$link"
-      done < <(find "$dir" \( -name "result" -o -name "result-*" \) -type l -mtime +{{ stale_days }} 2>/dev/null)
-    done | sort)
-    if [ -n "$out" ]; then printf '%s\n' "$out"; else echo "(none found)"; fi
+    @{{ clean_disk }} stale-results
 
-# stale-direnvs, clean-direnvs, stale-targets and clean-targets share one
-# staleness test in scripts/stale-dirs.sh, which says when a project is stale.
-[doc("Find .direnv in projects with no git activity in stale_days")]
+[doc("Find .direnv in projects with no git activity in 30 days")]
 [group("disk")]
 stale-direnvs:
-    @{{ justfile_directory() }}/scripts/stale-dirs.sh list direnv {{ stale_days }} {{ code_dirs }}
+    @{{ clean_disk }} stale-direnvs
 
-[doc("Find Rust target/ dirs in projects with no git activity in stale_days")]
+[doc("Find Rust target/ dirs in projects with no git activity in 30 days")]
 [group("disk")]
 stale-targets:
-    @{{ justfile_directory() }}/scripts/stale-dirs.sh list target {{ stale_days }} {{ code_dirs }}
+    @{{ clean_disk }} stale-targets
 
-# nix-direnv names each profile flake-profile-<hash> with a matching .rc file
-# and creates a new pair whenever the flake inputs change; old pairs pile up
-# as GC roots. The newest pair backs the current environment.
 [doc("Find .direnv with multiple flake profiles")]
 [group("disk")]
 bloated-direnvs:
-    #!/usr/bin/env bash
-    echo "=== .direnv folders with multiple profiles ==="
-    echo ""
-    out=$(for dir in {{ code_dirs }}; do
-      [ -d "$dir" ] || continue
-      while IFS= read -r denv; do
-        count=$(ls -1 "$denv"/flake-profile-* 2>/dev/null | grep -cv '\.rc$')
-        [ "$count" -gt 1 ] || continue
-        newest=$(ls -1t "$denv"/flake-profile-* 2>/dev/null | grep -v '\.rc$' | head -1)
-        size=$(du -sh "$denv" 2>/dev/null | cut -f1)
-        printf "%-8s %2d profiles  %s  (newest: %s)\n" "$size" "$count" "$denv" "$(basename "$newest")"
-      done < <(find "$dir" -name ".direnv" -type d 2>/dev/null)
-    done)
-    if [ -n "$out" ]; then printf '%s\n' "$out"; else echo "(none found)"; fi
+    @{{ clean_disk }} bloated-direnvs
 
-# Keeps the newest flake-profile-<hash> pair per .direnv and deletes the rest.
-# If the kept guess is ever wrong, direnv just rebuilds the environment on the
-# next load — nothing breaks.
 [doc("Remove old flake profiles, keeping the newest")]
 [group("disk")]
 clean-direnv-profiles:
-    #!/usr/bin/env bash
-    echo "Cleaning old flake profiles from .direnv folders..."
-    for dir in {{ code_dirs }}; do
-      [ -d "$dir" ] || continue
-      while IFS= read -r denv; do
-        keep=$(ls -1t "$denv"/flake-profile-* 2>/dev/null | grep -v '\.rc$' | head -1)
-        [ -n "$keep" ] || continue
-        for profile in "$denv"/flake-profile-*; do
-          case "$profile" in *.rc) continue ;; esac
-          [ "$profile" = "$keep" ] && continue
-          echo "  Removing $(basename "$profile") from $denv"
-          rm -f "$profile" "${profile}.rc"
-        done
-      done < <(find "$dir" -name ".direnv" -type d 2>/dev/null)
-    done
-    echo "Done."
+    @{{ clean_disk }} direnv-profiles
 
-[doc("Remove result symlinks older than stale_days")]
+[doc("Remove result symlinks older than 30 days")]
 [group("disk")]
 clean-results:
-    #!/usr/bin/env bash
-    echo "Removing result symlinks older than {{ stale_days }} days..."
-    for dir in {{ code_dirs }} {{ justfile_directory() }}; do
-      [ -d "$dir" ] || continue
-      find "$dir" \( -name "result" -o -name "result-*" \) -type l -mtime +{{ stale_days }} -print -delete 2>/dev/null
-    done
-    echo "Done."
+    @{{ clean_disk }} results
 
-[doc("Remove .direnv from projects with no git activity in stale_days")]
+[doc("Remove .direnv from projects with no git activity in 30 days")]
 [group("disk")]
 clean-direnvs:
-    @{{ justfile_directory() }}/scripts/stale-dirs.sh clean direnv {{ stale_days }} {{ code_dirs }}
+    @{{ clean_disk }} direnvs
 
-[doc("Remove Rust target/ dirs from projects with no git activity in stale_days")]
+[doc("Remove Rust target/ dirs from projects with no git activity in 30 days")]
 [group("disk")]
 clean-targets:
-    @{{ justfile_directory() }}/scripts/stale-dirs.sh clean target {{ stale_days }} {{ code_dirs }}
+    @{{ clean_disk }} targets
 
-# Tools run under sudo (trivy, for one) leave root-owned cache dirs that a
-# plain rm cannot delete, so fall back to sudo when the dir is not writable.
 [doc("Clean nix and other re-downloadable tool caches")]
 [group("disk")]
 clean-caches:
-    #!/usr/bin/env bash
-    echo "Cleaning caches..."
-    for name in {{ safe_cache_dirs }}; do
-      dir="$HOME/.cache/$name"
-      if [ -d "$dir" ]; then
-        size=$(sudo du -sh "$dir" 2>/dev/null | cut -f1)
-        if [ -w "$dir" ]; then rm -rf "$dir"; else sudo rm -rf "$dir"; fi
-        printf "  Removed ~/.cache/%-22s (%s)\n" "$name" "$size"
-      fi
-    done
-    echo "Done."
+    @{{ clean_disk }} caches
 
-# The go module cache is read-only on disk, so make it writable before rm.
 [doc("Remove pnpm, gem, npm, cargo and go module stores (re-downloadable)")]
 [group("disk")]
 clean-stores:
-    #!/usr/bin/env bash
-    echo "Removing package stores..."
-    for rel in {{ safe_store_dirs }}; do
-      dir="$HOME/$rel"
-      if [ -d "$dir" ]; then
-        size=$(du -sh "$dir" 2>/dev/null | cut -f1)
-        chmod -R u+w "$dir" 2>/dev/null
-        rm -rf "$dir"
-        printf "  Removed ~/%-28s (%s)\n" "$rel" "$size"
-      fi
-    done
-    echo "Done."
+    @{{ clean_disk }} stores
 
-# docker system prune leaves layer dirs behind in overlay2 that no image or
-# container references. They can only be removed with the daemon stopped, so
-# this refuses to run while any image or container exists. Files in the layers
-# belong to subordinate UIDs, so find and rm run in a user namespace that
-# maps those UIDs (unshare --map-auto) and not through sudo.
 [doc("Remove orphaned overlay2 layers (only when docker holds no images or containers)")]
 [group("disk")]
 clean-docker-layers:
-    #!/usr/bin/env bash
-    if ! docker info >/dev/null 2>&1; then echo "docker not running"; exit 0; fi
-    if [ -n "$(docker ps -aq)" ] || [ -n "$(docker images -q)" ]; then
-      echo "docker still has images or containers; run just clean first"; exit 1
-    fi
-    before=$(unshare --map-root-user --map-auto du -sh "{{ docker_data }}/overlay2" 2>/dev/null | cut -f1)
-    systemctl --user stop docker.service
-    unshare --map-root-user --map-auto find "{{ docker_data }}/overlay2" "{{ docker_data }}/buildkit" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-    systemctl --user start docker.service
-    echo "Removed orphaned docker layers ($before)"
+    @{{ clean_disk }} docker-layers
 
 [doc("Full cleanup (stale items + Rust targets + old profiles + caches + stores + gc + docker layers)")]
 [group("disk")]
-clean-all: clean-results clean-direnvs clean-targets clean-direnv-profiles clean-caches clean-stores clean clean-docker-layers
-    @echo ""
-    @echo "=== Full cleanup complete ==="
+clean-all:
+    @{{ clean_disk }} all

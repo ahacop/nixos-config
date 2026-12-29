@@ -7,7 +7,20 @@ let
 in
 {
   flake.modules.nixos.cli-tools =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
+    let
+      clean-disk-scripts = lib.fileset.toSource {
+        root = ../scripts;
+        fileset = lib.fileset.unions [
+          ../scripts/clean-disk.sh
+          ../scripts/stale-dirs.sh
+        ];
+      };
+
+      clean-disk = pkgs.writeShellScriptBin "clean-disk" ''
+        exec ${clean-disk-scripts}/clean-disk.sh "$@"
+      '';
+    in
     {
       documentation.dev.enable = true;
 
@@ -23,6 +36,7 @@ in
         bind.dnsutils # dig, nslookup, etc.
         btop
         cachix
+        clean-disk
         coreutils
         curl
         devenv
