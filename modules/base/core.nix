@@ -4,7 +4,7 @@ let
 in
 {
   flake.modules.nixos.core =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       environment.localBinInPath = true;
 
@@ -25,7 +25,7 @@ in
         gc = {
           automatic = true;
           dates = "weekly";
-          options = "--delete-older-than 14d";
+          options = lib.mkDefault "--delete-older-than 14d";
         };
         optimise.automatic = true;
 

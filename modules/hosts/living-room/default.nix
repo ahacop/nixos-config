@@ -4,7 +4,7 @@ let
   inherit (config.flake.modules) nixos homeManager;
 in
 {
-  flake.modules.nixos.living-room = { pkgs, ... }: {
+  flake.modules.nixos.living-room = { config, pkgs, ... }: {
     imports = [
       nixos.common
       nixos.audiobookshelf
@@ -25,6 +25,64 @@ in
     networking.hostName = "living-room";
 
     system.autoUpgrade.operation = "boot";
+
+    nix.gc.options = "";
+
+    systemd.services = {
+      prune-generations = {
+        description = "Keep the default system generation and two others";
+        after = [ "nixos-upgrade.service" ];
+        serviceConfig.Type = "oneshot";
+        path = [ config.nix.package ];
+        script = ''
+          profile=/nix/var/nix/profiles/system
+          default=$(readlink "$profile")
+          default=''${default#system-}
+          default=''${default%-link}
+          booted=$(readlink -f /run/booted-system)
+
+          keep=" $default "
+          count=1
+          generations=$(for link in "$profile"-*-link; do
+            number=''${link#"$profile"-}
+            echo "''${number%-link}"
+          done | sort -rn)
+
+          for number in $generations; do
+            if [ "$(readlink -f "$profile-$number-link")" = "$booted" ]; then
+              case "$keep" in
+                *" $number "*) ;;
+                *)
+                  keep="$keep$number "
+                  count=$((count + 1))
+                  ;;
+              esac
+              break
+            fi
+          done
+
+          old=""
+          for number in $generations; do
+            case "$keep" in *" $number "*) continue ;; esac
+            if [ "$count" -lt 3 ]; then
+              keep="$keep$number "
+              count=$((count + 1))
+            else
+              old="$old $number"
+            fi
+          done
+
+          [ -n "$old" ] || exit 0
+          nix-env --profile "$profile" --delete-generations $old
+          "$profile/bin/switch-to-configuration" boot
+        '';
+      };
+      nixos-upgrade.onSuccess = [ "prune-generations.service" ];
+      nix-gc = {
+        after = [ "prune-generations.service" ];
+        wants = [ "prune-generations.service" ];
+      };
+    };
 
     nixpkgs.hostPlatform = "x86_64-linux";
 
