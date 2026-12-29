@@ -1,4 +1,4 @@
-# The client-work profile: common plus nix-ld and the client git
+# The client-work profile: common plus clean-disk, nix-ld and the client git
 # signing key. Any machine for client work imports it.
 { config, ... }:
 let
@@ -9,6 +9,7 @@ in
   flake.modules.nixos.client = {
     imports = [
       nixos.common
+      nixos.clean-disk
       nixos.nix-ld
     ];
 

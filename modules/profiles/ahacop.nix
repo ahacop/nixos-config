@@ -1,5 +1,5 @@
-# The personal profile: common plus the ebook production tools and the
-# personal git signing key. Any machine for personal work imports it.
+# The personal profile: common plus clean-disk, the ebook production tools
+# and the personal git signing key. Any machine for personal work imports it.
 { config, ... }:
 let
   inherit (config) user;
@@ -7,7 +7,10 @@ let
 in
 {
   flake.modules.nixos.ahacop = {
-    imports = [ nixos.common ];
+    imports = [
+      nixos.common
+      nixos.clean-disk
+    ];
 
     home-manager.users.${user}.imports = [ homeManager.ahacop ];
   };
