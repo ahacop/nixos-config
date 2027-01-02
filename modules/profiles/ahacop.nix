@@ -1,5 +1,6 @@
-# The personal profile: common plus clean-disk, the ebook production tools
-# and the personal git signing key. Any machine for personal work imports it.
+# The personal profile: common plus clean-disk, the ebook production tools,
+# the Transmission MCP server and the personal git signing key. Any machine for
+# personal work imports it.
 { config, ... }:
 let
   inherit (config) user;
@@ -19,6 +20,7 @@ in
     imports = [
       homeManager.common
       homeManager.ebook-production
+      homeManager.transmission-mcp
     ];
 
     git.signingKeys = [
