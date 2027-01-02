@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "transmission": {
+      "type": "stdio",
+      "command": "transmission-mcp",
+      "args": []
+    }
+  }
+}
